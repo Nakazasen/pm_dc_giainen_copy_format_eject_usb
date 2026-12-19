@@ -26,6 +26,7 @@ class FolderSnapshot:
     rel_files: set[str] = field(default_factory=set)
     file_sizes: Dict[str, int] = field(default_factory=dict)
     file_hashes: Dict[str, str] = field(default_factory=dict)
+    norm_to_display: Dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -88,10 +89,12 @@ def scan_folder_single_pass(
                 snap.total_size += fsize
             ext = os.path.splitext(fname)[1].lower()
             snap.ext_counter[ext] += 1
-            snap.rel_files.add(rel)
-            snap.file_sizes[rel] = fsize
+            norm = rel.lower()
+            snap.rel_files.add(norm)
+            snap.file_sizes[norm] = fsize
+            snap.norm_to_display[norm] = rel
             if compute_hash and fsize >= 0:
-                snap.file_hashes[rel] = compute_sha256(full)
+                snap.file_hashes[norm] = compute_sha256(full)
     return snap
 
 
@@ -102,20 +105,24 @@ def compare_snapshots(
     check_hash: bool = True,
 ) -> CompareReport:
     """Compare two pre-scanned snapshots across count, size, extensions, paths, and SHA-256."""
-    only_target = sorted(target.rel_files - reference.rel_files)
-    only_ref = sorted(reference.rel_files - target.rel_files)
+    only_target_keys = sorted(target.rel_files - reference.rel_files)
+    only_ref_keys = sorted(reference.rel_files - target.rel_files)
     common = sorted(target.rel_files & reference.rel_files)
+
+    only_target = [target.norm_to_display.get(k, k) for k in only_target_keys]
+    only_ref = [reference.norm_to_display.get(k, k) for k in only_ref_keys]
 
     size_diffs: List[str] = []
     hash_diffs: List[str] = []
-    for rel in common:
-        ts = target.file_sizes.get(rel, -1)
-        rs = reference.file_sizes.get(rel, -1)
+    for norm in common:
+        disp = target.norm_to_display.get(norm) or reference.norm_to_display.get(norm, norm)
+        ts = target.file_sizes.get(norm, -1)
+        rs = reference.file_sizes.get(norm, -1)
         if ts != rs:
-            size_diffs.append(f"{rel} ({ts} vs {rs} bytes)")
-        elif check_hash and rel in target.file_hashes and rel in reference.file_hashes:
-            if target.file_hashes[rel] != reference.file_hashes[rel]:
-                hash_diffs.append(rel)
+            size_diffs.append(f"{disp} ({ts} vs {rs} bytes)")
+        elif check_hash and norm in target.file_hashes and norm in reference.file_hashes:
+            if target.file_hashes[norm] != reference.file_hashes[norm]:
+                hash_diffs.append(disp)
 
     ext_diff = target.ext_counter != reference.ext_counter
     is_ok = (
@@ -147,7 +154,7 @@ def compare_snapshots(
     if size_diffs:
         lines.append(f"- Lệch dung lượng ({len(size_diffs)}): " + ", ".join(size_diffs))
     if hash_diffs:
-        lines.append(f"- Sai nội dung SHA-256 ({len(hash_diffs)}): " + ", ".join(hash_diffs))
+        lines.append(f"- File bị lỗi nội dung ({len(hash_diffs)}): " + ", ".join(hash_diffs))
 
     return CompareReport(
         target_path=target.path,

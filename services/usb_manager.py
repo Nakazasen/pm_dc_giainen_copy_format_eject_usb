@@ -157,30 +157,53 @@ def get_usb_drives() -> List[str]:
     return [d.drive for d in list_usb_drives()]
 
 
-def sanitize_fat32_label(label: str) -> str:
-    """Sanitize volume label for FAT32 (ASCII uppercase, max 11 chars)."""
-    clean = re.sub(r"[^A-Za-z0-9_]", "", str(label or "USB_SOFT").upper())
-    return (clean or "USB_SOFT")[:11]
+def sanitize_fat32_label(label: str = "") -> str:
+    """Sanitize volume label for FAT32 (ASCII uppercase, max 11 chars; empty preserves blank label)."""
+    raw = str(label or "").strip()
+    if not raw:
+        return ""
+    clean = re.sub(r"[^A-Za-z0-9_]", "", raw.upper())
+    return clean[:11]
 
 
 def format_usb_drive(
     drive: str,
-    label: str = "USB_SOFT",
+    label: str = "",
     runner: Optional[Callable[..., subprocess.CompletedProcess]] = None,
 ) -> subprocess.CompletedProcess:
-    """Quick-format a verified removable USB drive to FAT32."""
+    """Quick-format a verified removable USB drive to FAT32 (blank label by default for v6.5 parity)."""
     safe_drive = validate_removable_drive(drive)
     safe_label = sanitize_fat32_label(label)
     exec_fn = runner or subprocess.run
-    cmd = ["cmd.exe", "/c", f"format {safe_drive} /FS:FAT32 /Q /V:{safe_label} /Y"]
-    write_log(f"Formatting removable USB {safe_drive} (label={safe_label})")
-    return exec_fn(
-        cmd,
-        capture_output=True,
-        text=True,
-        check=True,
-        creationflags=CREATE_NO_WINDOW,
-    )
+    if safe_label:
+        format_cmd = f"format {safe_drive} /FS:FAT32 /Q /V:{safe_label} /Y"
+    else:
+        format_cmd = f"format {safe_drive} /FS:FAT32 /Q /Y"
+    cmd = ["cmd.exe", "/c", format_cmd]
+    write_log(f"Formatting removable USB {safe_drive} (label={safe_label or '<blank>'})")
+    try:
+        return exec_fn(
+            cmd,
+            capture_output=True,
+            text=True,
+            check=True,
+            creationflags=CREATE_NO_WINDOW,
+        )
+    except subprocess.CalledProcessError as exc:
+        combined = f"{exc.stdout or ''} {exc.stderr or ''}".lower()
+        is_too_big = "too big" in combined or "quá lớn" in combined
+        if not is_too_big:
+            try:
+                total_b, _ = _read_drive_space(safe_drive + "\\")
+                is_too_big = total_b > 32 * (1024 ** 3)
+            except Exception:
+                is_too_big = False
+        if is_too_big:
+            raise RuntimeError(
+                f"Ổ {safe_drive} lớn hơn 32 GB nên Windows không hỗ trợ format FAT32. "
+                "Hãy dùng USB từ 32 GB trở xuống."
+            ) from exc
+        raise
 
 
 def is_usb_connected(usb_drive: str) -> bool:

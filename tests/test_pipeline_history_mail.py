@@ -72,7 +72,8 @@ def test_pipeline_runs_4_steps_and_skips_eject_if_one_drive_ng(tmp_path):
     )
     assert res.all_ok is False
     assert res.failed_drives == ["F:"]
-    assert "eject:E:" not in events and "eject:F:" not in events
+    assert res.ejected_drives == ["E:"]
+    assert "eject:E:" in events and "eject:F:" not in events
 
     # Retry only F: cleanly -> all OK & auto-ejected
     def good_copy(stage_dir, drv):

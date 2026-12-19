@@ -148,15 +148,17 @@ def run_copy_verify_eject_pipeline(
         if progress_cb:
             progress_cb(85, "Đã kiểm tra xong toàn bộ USB.")
 
-        # Step 4: Auto-eject ONLY when every selected drive passed OK
+        # Step 4: Auto-eject every drive that passed OK; leave NG drives mounted for retry
         if step_cb:
             step_cb(4, "Đang ngắt kết nối USB an toàn...")
-        if auto_eject and res.all_ok:
+        if auto_eject:
             for drv in ready_for_verify:
-                if eject_fn(drv):
-                    res.ejected_drives.append(drv)
-                else:
-                    res.eject_failed_drives.append(drv)
+                rep = res.reports.get(drv)
+                if rep is not None and rep.is_ok:
+                    if eject_fn(drv):
+                        res.ejected_drives.append(drv)
+                    else:
+                        res.eject_failed_drives.append(drv)
         if progress_cb:
             progress_cb(100, "Hoàn tất.")
         return res
@@ -211,14 +213,16 @@ def run_independent_usb_check(
         reports = verify_fn(usb_drives, temp_ref, check_hash=check_hash)
 
         res = IndependentCheckResult(stage=stage, reports=reports)
-        if auto_eject and res.all_ok:
-            if step_cb:
-                step_cb(3, "Đang ngắt kết nối USB an toàn...")
-            for drv in usb_drives:
-                if eject_fn(drv):
-                    res.ejected_drives.append(drv)
-                else:
-                    res.eject_failed_drives.append(drv)
+        if auto_eject:
+            ok_drives = [drv for drv in usb_drives if (reports.get(drv) is not None and reports[drv].is_ok)]
+            if ok_drives:
+                if step_cb:
+                    step_cb(3, "Đang ngắt kết nối USB an toàn...")
+                for drv in ok_drives:
+                    if eject_fn(drv):
+                        res.ejected_drives.append(drv)
+                    else:
+                        res.eject_failed_drives.append(drv)
         if progress_cb:
             progress_cb(100, "Đã hoàn tất đối chiếu.")
         return res

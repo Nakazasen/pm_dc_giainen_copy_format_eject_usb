@@ -86,6 +86,57 @@ def safe_extract_zip(zip_path: str, target_dir: str) -> List[str]:
     return extracted
 
 
+@dataclass
+class SourceIndex:
+    """Single-pass directory index built via os.scandir to avoid repeated SMB walks."""
+
+    source_root: str
+    skip_file: Optional[str] = None
+    zips: List[Tuple[str, str, bool, float]] = field(default_factory=list)
+    folders: List[Tuple[str, str, float]] = field(default_factory=list)
+
+
+def extract_zip_unwrap_single_root(zip_path: str, target_dir: str) -> List[str]:
+    """Extract a ZIP archive into target_dir, unwrapping a matching single top-level folder."""
+    zip_stem = os.path.splitext(os.path.basename(zip_path))[0]
+    target_base = os.path.basename(os.path.normpath(target_dir))
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        file_members = [
+            info
+            for info in zf.infolist()
+            if not info.is_dir() and not info.filename.replace("\\", "/").endswith("/")
+        ]
+        if not file_members:
+            os.makedirs(target_dir, exist_ok=True)
+            return []
+        norm_paths = [info.filename.replace("\\", "/").lstrip("/") for info in file_members]
+        all_nested = all("/" in p for p in norm_paths)
+        top_dirs = {p.split("/", 1)[0] for p in norm_paths} if all_nested else set()
+        unwrap_prefix = ""
+        if len(top_dirs) == 1:
+            top_seg = next(iter(top_dirs))
+            if (
+                top_seg.lower() == target_base.lower()
+                or top_seg.lstrip("Ss").lower() == zip_stem.lstrip("Ss").lower()
+            ):
+                unwrap_prefix = top_seg + "/"
+        if not unwrap_prefix:
+            return safe_extract_zip(zip_path, target_dir)
+
+        os.makedirs(target_dir, exist_ok=True)
+        extracted: List[str] = []
+        for info, norm_name in zip(file_members, norm_paths):
+            inner_rel = norm_name[len(unwrap_prefix):] if norm_name.startswith(unwrap_prefix) else norm_name
+            if not inner_rel:
+                continue
+            dest_path = _validate_zip_member_path(target_dir, inner_rel)
+            os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+            with zf.open(info, "r") as src, open(dest_path, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+            extracted.append(dest_path)
+        return extracted
+
+
 def _extract_zip_flattened(zip_path: str, staging_dir: str) -> Tuple[List[str], List[str]]:
     """Extract firmware files from inside a ZIP directly into staging_dir root (no nested folder)."""
     os.makedirs(staging_dir, exist_ok=True)
@@ -159,69 +210,154 @@ def extract_all_zip(
     return True, txt_path, extracted_folders
 
 
-def _build_term_regex(term: str) -> re.Pattern[str]:
-    """Build case-insensitive regex matching optional leading 'S' and wildcards '*'."""
+def _compile_term_matchers(term: str) -> List[re.Pattern[str]]:
+    """Build prioritized case-insensitive regex tiers blocking short noisy tokens."""
     clean = term.strip()
     if clean.lower().endswith(".zip"):
         clean = clean[:-4]
-    # Legacy KDTVN convention: 'C4N_81BR.001.001' matches 'SC4N_81BR.001.001' and vice versa
-    if len(clean) >= 12 and clean[0] in ("S", "s") and "*" not in clean[:2]:
-        core = clean[1:]
-    else:
-        core = clean
-    escaped = re.escape(core).replace(r"\*", ".*")
-    return re.compile(rf".*{escaped}.*", re.IGNORECASE)
+    if not clean:
+        return []
+
+    if "*" not in clean:
+        if len(clean) < 8:
+            return []
+        core = clean[1:] if clean[0] in ("S", "s") else clean
+        esc = re.escape(core)
+        return [
+            re.compile(rf"^S?{esc}$", re.IGNORECASE),
+            re.compile(rf"^S?{esc}_BOOTIN$", re.IGNORECASE),
+            re.compile(rf"^(?:.*[_\s-])?S?{esc}(?:[_\s(-].*)?$", re.IGNORECASE),
+        ]
+
+    if len(clean.replace("*", "").strip()) < 4:
+        return []
+    core = clean[1:] if (clean[0] in ("S", "s") and clean[1:2] != "*") else clean
+    esc = re.escape(core).replace(r"\*", ".*")
+    return [
+        re.compile(rf"^S?{esc}$", re.IGNORECASE),
+        re.compile(rf"^.*{esc}.*$", re.IGNORECASE),
+    ]
+
+
+def build_source_index(source_root: str) -> SourceIndex:
+    """Walk source_root once via os.scandir, caching ES_SKIP.ON, .zip files, and folders."""
+    index = SourceIndex(source_root=source_root)
+    stack: List[Tuple[str, bool]] = [(source_root, False)]
+
+    while stack:
+        current_dir, parent_in_zip_goc = stack.pop()
+        try:
+            entries = sorted(os.scandir(current_dir), key=lambda e: e.name.lower())
+        except OSError:
+            continue
+
+        subdirs: List[Tuple[str, bool]] = []
+        for entry in entries:
+            name_lower = entry.name.lower()
+            try:
+                is_dir = entry.is_dir(follow_symlinks=False)
+            except OSError:
+                continue
+
+            if is_dir:
+                if name_lower in IGNORED_SEARCH_DIRS:
+                    continue
+                if not name_lower.endswith(".zip") and name_lower not in {"zip_goc", "da_giai_nen"}:
+                    try:
+                        mtime = entry.stat(follow_symlinks=False).st_mtime
+                    except OSError:
+                        mtime = 0.0
+                    index.folders.append((entry.name, entry.path, mtime))
+                subdirs.append((entry.path, parent_in_zip_goc or name_lower == "zip_goc"))
+            else:
+                if entry.name.upper() == "ES_SKIP.ON" and index.skip_file is None:
+                    index.skip_file = entry.path
+                elif name_lower.endswith(".zip"):
+                    try:
+                        mtime = entry.stat(follow_symlinks=False).st_mtime
+                    except OSError:
+                        mtime = 0.0
+                    index.zips.append((entry.name[:-4], entry.path, parent_in_zip_goc, mtime))
+
+        # Preserve alphabetical traversal order when popping from stack
+        for sub in reversed(subdirs):
+            stack.append(sub)
+
+    return index
+
+
+def find_zip_in_index(index: SourceIndex, term: str) -> Optional[str]:
+    """Return best matching .zip path ranked by (match tier, ZIP_GOC preference, newest mtime)."""
+    matchers = _compile_term_matchers(term)
+    if not matchers:
+        return None
+    hits: List[Tuple[int, int, float, str]] = []
+    for stem, full_path, in_zip_goc, mtime in index.zips:
+        for tier, pat in enumerate(matchers):
+            if pat.fullmatch(stem):
+                hits.append((tier, 0 if in_zip_goc else 1, -mtime, full_path))
+                break
+    if not hits:
+        return None
+    hits.sort()
+    return hits[0][3]
+
+
+def find_folder_in_index(index: SourceIndex, term: str) -> Optional[str]:
+    """Return best matching unpacked folder path ranked by (match tier, newest mtime)."""
+    matchers = _compile_term_matchers(term)
+    if not matchers:
+        return None
+    hits: List[Tuple[int, float, str]] = []
+    for dname, full_path, mtime in index.folders:
+        for tier, pat in enumerate(matchers):
+            if pat.fullmatch(dname):
+                hits.append((tier, -mtime, full_path))
+                break
+    if not hits:
+        return None
+    hits.sort()
+    return hits[0][2]
+
+
+def _build_term_regex(term: str) -> re.Pattern[str]:
+    """Return highest-priority regex matcher for legacy callers."""
+    matchers = _compile_term_matchers(term)
+    return matchers[-1] if matchers else re.compile(r"(?!)")
 
 
 def _find_skip_file(source_root: str) -> Optional[str]:
-    for root, dirs, files in os.walk(source_root):
-        dirs[:] = [d for d in sorted(dirs) if d.lower() not in IGNORED_SEARCH_DIRS]
-        for fname in files:
-            if fname.upper() == "ES_SKIP.ON":
-                return os.path.join(root, fname)
-    return None
+    return build_source_index(source_root).skip_file
 
 
-def _find_zip_match(source_root: str, pattern: re.Pattern[str]) -> Optional[str]:
-    candidates: List[Tuple[str, float]] = []
-    for root, dirs, files in os.walk(source_root):
-        dirs[:] = [d for d in sorted(dirs) if d.lower() not in IGNORED_SEARCH_DIRS]
-        for fname in sorted(files):
-            if not fname.lower().endswith(".zip"):
-                continue
-            stem = fname[:-4]
-            if pattern.fullmatch(stem):
-                full = os.path.join(root, fname)
-                try:
-                    mtime = os.path.getmtime(full)
-                except OSError:
-                    mtime = 0.0
-                candidates.append((full, mtime))
-    if not candidates:
+def _find_zip_match(source_root: str, term_or_pattern: str | re.Pattern[str]) -> Optional[str]:
+    idx = build_source_index(source_root)
+    if isinstance(term_or_pattern, str):
+        return find_zip_in_index(idx, term_or_pattern)
+    hits = [
+        (0 if in_zip_goc else 1, -mtime, full_path)
+        for stem, full_path, in_zip_goc, mtime in idx.zips
+        if term_or_pattern.fullmatch(stem)
+    ]
+    if not hits:
         return None
-    # Prefer ZIP_GOC directory first, then newest mtime
-    candidates.sort(key=lambda item: (0 if "zip_goc" in item[0].lower() else 1, -item[1]))
-    return candidates[0][0]
+    hits.sort()
+    return hits[0][2]
 
 
-def _find_folder_match(source_root: str, pattern: re.Pattern[str]) -> Optional[str]:
-    candidates: List[Tuple[str, float]] = []
-    for root, dirs, _ in os.walk(source_root):
-        dirs[:] = [d for d in sorted(dirs) if d.lower() not in IGNORED_SEARCH_DIRS]
-        for dname in dirs:
-            if dname.lower().endswith(".zip") or dname.lower() in {"zip_goc", "da_giai_nen"}:
-                continue
-            if pattern.fullmatch(dname):
-                full = os.path.join(root, dname)
-                try:
-                    mtime = os.path.getmtime(full)
-                except OSError:
-                    mtime = 0.0
-                candidates.append((full, mtime))
-    if not candidates:
+def _find_folder_match(source_root: str, term_or_pattern: str | re.Pattern[str]) -> Optional[str]:
+    idx = build_source_index(source_root)
+    if isinstance(term_or_pattern, str):
+        return find_folder_in_index(idx, term_or_pattern)
+    hits = [
+        (-mtime, full_path)
+        for dname, full_path, mtime in idx.folders
+        if term_or_pattern.fullmatch(dname)
+    ]
+    if not hits:
         return None
-    candidates.sort(key=lambda item: -item[1])
-    return candidates[0][0]
+    hits.sort()
+    return hits[0][1]
 
 
 def resolve_and_stage_packages(
@@ -232,7 +368,7 @@ def resolve_and_stage_packages(
     prefer_zip: bool = True,
     require_zip: bool = False,
 ) -> StageResult:
-    """Resolve software codes recursively in source_root and stage flattened files into staging_dir."""
+    """Resolve software codes using a single os.scandir pass and stage flattened files."""
     if not os.path.isdir(source_root):
         raise FileNotFoundError(f"Không tìm thấy thư mục nguồn: {source_root}")
 
@@ -240,6 +376,7 @@ def resolve_and_stage_packages(
         shutil.rmtree(staging_dir, ignore_errors=True)
     os.makedirs(staging_dir, exist_ok=True)
 
+    index = build_source_index(source_root)
     result = StageResult(staging_dir=staging_dir)
 
     for raw_term in software_list:
@@ -248,7 +385,7 @@ def resolve_and_stage_packages(
             continue
 
         if term.upper() in SKIP_TOKENS:
-            skip_path = _find_skip_file(source_root)
+            skip_path = index.skip_file
             if not skip_path:
                 result.missing_items.append(term)
                 continue
@@ -260,8 +397,7 @@ def resolve_and_stage_packages(
             result.staged_files.append("ES_SKIP.ON")
             continue
 
-        pattern = _build_term_regex(term)
-        zip_hit = _find_zip_match(source_root, pattern) if (prefer_zip or require_zip) else None
+        zip_hit = find_zip_in_index(index, term) if (prefer_zip or require_zip) else None
 
         if zip_hit:
             written, collisions = _extract_zip_flattened(zip_hit, staging_dir)
@@ -274,9 +410,9 @@ def resolve_and_stage_packages(
             result.missing_items.append(f"{term} (không thấy file .zip gốc)")
             continue
 
-        folder_hit = _find_folder_match(source_root, pattern)
+        folder_hit = find_folder_in_index(index, term)
         if not folder_hit:
-            zip_fallback = _find_zip_match(source_root, pattern)
+            zip_fallback = find_zip_in_index(index, term)
             if zip_fallback:
                 written, collisions = _extract_zip_flattened(zip_fallback, staging_dir)
                 result.matched_sources[term] = zip_fallback

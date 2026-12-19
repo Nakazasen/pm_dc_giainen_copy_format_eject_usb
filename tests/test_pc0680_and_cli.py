@@ -187,3 +187,34 @@ def test_gui_role_routing_offscreen(tmp_path, monkeypatch):
     assert w_adm.mode_copy_btn is not None
     w_adm.close()
     assert app is not None
+
+
+def test_inbox_sorter_keeps_bootin_and_normal_and_unwraps_single_root(tmp_path):
+    inbox = tmp_path / "inbox"
+    vault = tmp_path / "vault"
+    inbox.mkdir()
+    vault.mkdir()
+    cat = MachineCatalog(dict_excel_path="", cache_file=str(tmp_path / "mc3.json"))
+
+    _make_zip(inbox / "SC0V_S000.005.406.zip", {"std.bin": b"STD"})
+    _make_zip(inbox / "SC0V_S000.005.406_BOOTIN.zip", {"boot.bin": b"BOOT"})
+    _make_zip(inbox / "SC0V_81SE.005.402.zip", {"SC0V_81SE.005.402/lang.bin": b"LANG"})
+
+    rep = sort_zip_files_into_vault(
+        [
+            str(inbox / "SC0V_S000.005.406.zip"),
+            str(inbox / "SC0V_S000.005.406_BOOTIN.zip"),
+            str(inbox / "SC0V_81SE.005.402.zip"),
+        ],
+        str(vault),
+        catalog=cat,
+        target_machine_override="Polaris",
+    )
+    assert len(rep.sorted_items) == 3
+    assert rep.archived_old == []
+    zip_goc = vault / "Polaris" / "ZIP_GOC"
+    assert (zip_goc / "SC0V_S000.005.406.zip").is_file()
+    assert (zip_goc / "SC0V_S000.005.406_BOOTIN.zip").is_file()
+    # Matching single top-level directory is unwrapped to prevent double nesting
+    unwrapped = vault / "Polaris" / "DA_GIAI_NEN" / "SC0V_81SE.005.402" / "lang.bin"
+    assert unwrapped.is_file() and unwrapped.read_bytes() == b"LANG"

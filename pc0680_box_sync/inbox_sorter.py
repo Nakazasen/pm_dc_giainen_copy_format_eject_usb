@@ -10,7 +10,12 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence
 
 from core.machine_catalog import MachineCatalog, discover_shipment_txt_files
-from services.file_manager import _build_term_regex, _find_skip_file, _find_zip_match, read_software_list_file, safe_extract_zip
+from services.file_manager import (
+    build_source_index,
+    extract_zip_unwrap_single_root,
+    find_zip_in_index,
+    read_software_list_file,
+)
 
 
 @dataclass
@@ -23,13 +28,19 @@ class SortReport:
     corrupt_zips: List[str] = field(default_factory=list)
 
 
+_STD_FW_RE = re.compile(r"^([A-Z0-9]+)_([A-Z0-9]+)\.[A-Z0-9.]+(?:_([A-Z0-9_]+))?$")
+
+
 def _package_family_key(filename: str) -> str:
-    """Extract package identity ignoring trailing version digits, e.g. SC4N_S000.D01.004 -> SC4N_S000."""
-    stem = os.path.splitext(os.path.basename(filename))[0].upper()
-    parts = stem.split("_")
-    if len(parts) >= 2:
-        code_head = parts[1].split(".", 1)[0]
-        return f"{parts[0]}_{code_head}"
+    """Extract package family preserving variant suffixes like _BOOTIN."""
+    stem = os.path.splitext(os.path.basename(filename))[0].strip().upper()
+    m = _STD_FW_RE.fullmatch(stem)
+    if m:
+        model_tok, sub_tok, variant = m.group(1), m.group(2), m.group(3)
+        if len(model_tok) == 4 and model_tok.startswith("S"):
+            model_tok = model_tok[1:]
+        base = f"{model_tok}_{sub_tok}"
+        return f"{base}__{variant}" if variant else base
     return stem
 
 
@@ -89,6 +100,9 @@ def sort_zip_files_into_vault(
                 if os.path.exists(old_dst):
                     os.remove(old_dst)
                 shutil.move(old_src, old_dst)
+                old_extracted = os.path.join(extracted_root, os.path.splitext(existing)[0])
+                if os.path.isdir(old_extracted):
+                    shutil.rmtree(old_extracted, ignore_errors=True)
                 report.archived_old.append(f"{machine_folder}/{existing}")
 
         dest_zip = os.path.join(zip_goc_dir, name)
@@ -99,7 +113,7 @@ def sort_zip_files_into_vault(
         target_extract = os.path.join(extracted_root, stem)
         if os.path.isdir(target_extract):
             shutil.rmtree(target_extract, ignore_errors=True)
-        safe_extract_zip(dest_zip, target_extract)
+        extract_zip_unwrap_single_root(dest_zip, target_extract)
 
         if delete_source and not same_file:
             os.remove(src_zip)
@@ -160,6 +174,7 @@ def audit_warning_soft_vault(vault_root: str) -> Dict[str, object]:
         mpath = os.path.join(vault_root, mname)
         if not os.path.isdir(mpath):
             continue
+        idx = build_source_index(mpath)
         for txt_fp in discover_shipment_txt_files(mpath):
             checked_txt += 1
             try:
@@ -168,10 +183,10 @@ def audit_warning_soft_vault(vault_root: str) -> Dict[str, object]:
                 continue
             for code in codes:
                 if code.upper() in {"SKIP", "ES_SKIP.ON", "ES_SKIP"}:
-                    if not _find_skip_file(mpath):
+                    if not idx.skip_file:
                         missing_records.append({"machine": mname, "txt": os.path.relpath(txt_fp, vault_root), "missing": code})
                     continue
-                if not _find_zip_match(mpath, _build_term_regex(code)):
+                if not find_zip_in_index(idx, code):
                     missing_records.append({"machine": mname, "txt": os.path.relpath(txt_fp, vault_root), "missing": code})
 
     return {

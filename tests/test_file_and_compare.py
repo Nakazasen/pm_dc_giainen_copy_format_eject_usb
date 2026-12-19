@@ -93,3 +93,36 @@ def test_find_files_by_name(tmp_path):
     hits = find_files_by_name(str(tmp_path), "SC4N*.zip")
     assert len(hits) == 1
     assert hits[0][0].endswith("SC4N_81BR.001.001.zip")
+
+
+def test_short_terms_blocked_and_exact_beats_bootin(tmp_path):
+    vault = tmp_path / "vault"
+    zip_dir = vault / "ZIP_GOC"
+    zip_dir.mkdir(parents=True)
+    _make_zip(zip_dir / "SC0V_S000.005.406.zip", {"std.bin": b"STD"})
+    _make_zip(zip_dir / "SC0V_S000.005.406_BOOTIN.zip", {"boot.bin": b"BOOT"})
+    _make_zip(zip_dir / "SC48_S000.D01.004_BOOTIN.zip", {"c48boot.bin": b"C48"})
+
+    stage_dir = tmp_path / "stage"
+    res = resolve_and_stage_packages(
+        str(vault),
+        ["C0V", "3AX0", "C0V_S000.005.406", "C48_S000.D01.004"],
+        str(stage_dir),
+        require_zip=True,
+    )
+    assert "C0V (không thấy file .zip gốc)" in res.missing_items
+    assert "3AX0 (không thấy file .zip gốc)" in res.missing_items
+    assert res.matched_sources["C0V_S000.005.406"].endswith("SC0V_S000.005.406.zip")
+    assert res.matched_sources["C48_S000.D01.004"].endswith("SC48_S000.D01.004_BOOTIN.zip")
+    assert "std.bin" in res.staged_files and "boot.bin" not in res.staged_files
+
+
+def test_fat32_case_insensitive_filename_compare(tmp_path):
+    ref = tmp_path / "ref"
+    usb = tmp_path / "usb"
+    ref.mkdir()
+    usb.mkdir()
+    (ref / "ES_SKIP.ON").write_bytes(b"SKIP")
+    (usb / "es_skip.on").write_bytes(b"SKIP")
+    rep = compare_folders_once(str(usb), str(ref), check_hash=True)
+    assert rep.is_ok is True

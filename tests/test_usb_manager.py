@@ -36,6 +36,25 @@ def test_format_usb_drive_sanitizes_label_and_uses_no_shell(monkeypatch):
     assert captured["kwargs"].get("shell") is not True
 
 
+def test_format_usb_drive_default_blank_label_matches_v65(monkeypatch):
+    monkeypatch.setattr(usb_manager, "get_drive_type", lambda d: usb_manager.DRIVE_REMOVABLE)
+    captured = {}
+
+    def fake_run(cmd, **kwargs):
+        captured["cmd"] = cmd
+        return subprocess.CompletedProcess(cmd, 0, stdout="OK", stderr="")
+
+    usb_manager.format_usb_drive("g:", runner=fake_run)
+    assert captured["cmd"] == ["cmd.exe", "/c", "format G: /FS:FAT32 /Q /Y"]
+    assert "/V:" not in captured["cmd"][2]
+
+    def fail_big(cmd, **kwargs):
+        raise subprocess.CalledProcessError(1, cmd, output="The volume is too big for FAT32.", stderr="")
+
+    with pytest.raises(RuntimeError, match="32 GB"):
+        usb_manager.format_usb_drive("g:", runner=fail_big)
+
+
 def test_eject_usb_drive_polls_until_disconnected(monkeypatch):
     monkeypatch.setattr(usb_manager, "get_drive_type", lambda d: usb_manager.DRIVE_REMOVABLE)
     calls = {"check": 0, "sleep": 0}
