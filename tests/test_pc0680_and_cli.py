@@ -519,3 +519,186 @@ def test_main_window_sync_roster_syncs_machine_catalog(tmp_path, monkeypatch):
     win._sync_roster()
     assert win.machine_catalog.classify_firmware_filename("SC8P2_S000.001.001.zip") == "Polaris2"
     win.close()
+
+
+def test_extract_canonical_code_and_validate_machine_name():
+    from core.machine_catalog import extract_canonical_model_code, validate_machine_name
+
+    assert extract_canonical_model_code("SC9X_S000.001.001_BOOTIN.zip") == "0C9X"
+    assert extract_canonical_model_code("SC9X") == "0C9X"
+    assert extract_canonical_model_code("C9X") == "0C9X"
+    assert extract_canonical_model_code("0C9X") == "0C9X"
+    assert extract_canonical_model_code("SC2KA_81XM.001.001.zip") == "C2KA"
+    assert extract_canonical_model_code("D3V8_9200.006.001.zip") == "03V8"
+    assert extract_canonical_model_code("BAD!!") == ""
+
+    assert validate_machine_name(" IrisExp ") == "IrisExp"
+    for bad in ("", "   ", "../bad", "a/b", r"a\b", "C:x", "CON", "con.txt", "OLD", "ZIP_GOC", "DA_GIAI_NEN", "Iris*", "Iris."):
+        with pytest.raises(ValueError):
+            validate_machine_name(bad)
+
+
+def test_register_machine_model_excel_merge_locked_fallback_and_isolation(tmp_path, monkeypatch):
+    import core.machine_catalog as mc_mod
+
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Master"
+    ws.append(["Tên máy", "Cột B", "Cột C", "Mã máy"])
+    ws.append(["Polaris", "", "", "0C0V"])
+    dict_xlsx = tmp_path / "dict.xlsx"
+    wb.save(dict_xlsx)
+    wb.close()
+
+    shared_json = tmp_path / "custom_machine_codes.json"
+    cache_fp = str(tmp_path / "mc_reg.json")
+    cat = MachineCatalog(
+        dict_excel_path=str(dict_xlsx),
+        cache_file=cache_fp,
+        warning_soft_root=str(vault),
+        shared_json_path=str(shared_json),
+    )
+
+    # Confirm isolation: passing dict_excel_path/cache_file never defaults to live SHARED_APP_DATA_DIR
+    cat_iso = MachineCatalog(dict_excel_path="", cache_file=str(tmp_path / "iso.json"))
+    assert cat_iso.shared_json_path == ""
+
+    # Pre-seed a file inside IrisExp to verify existing files are never deleted
+    keep_file = vault / "IrisExp" / "keep.txt"
+    keep_file.parent.mkdir(parents=True)
+    keep_file.write_text("keep", encoding="utf-8")
+
+    # 1. Create new model + append row in Master
+    res1 = cat.register_machine_model("IrisExp", "SC9X_S000.001.001.zip; 0C9Y")
+    assert res1.folder_name == "IrisExp"
+    assert res1.codes_added == ["0C9X", "0C9Y"]
+    assert res1.excel_updated is True
+    assert res1.shared_json_updated is True
+    for sub in ("ZIP_GOC", "DA_GIAI_NEN", "OLD"):
+        assert (vault / "IrisExp" / sub).is_dir()
+    assert keep_file.read_text(encoding="utf-8") == "keep"
+
+    # 2. Merge new code without duplicates into existing IrisExp row
+    res2 = cat.register_machine_model("IrisExp", ["0C9Y", "C9Z"])
+    assert res2.excel_updated is True
+    wb_chk = openpyxl.load_workbook(dict_xlsx, read_only=True, data_only=True)
+    rows = [r for r in wb_chk["Master"].iter_rows(values_only=True)]
+    wb_chk.close()
+    irisexp_rows = [r for r in rows if r and r[0] == "IrisExp"]
+    assert len(irisexp_rows) == 1
+    assert irisexp_rows[0][3] == "0C9X; 0C9Y; 0C9Z"
+
+    # 3. Simulate locked Excel (PermissionError) -> fallback to shared JSON survives sync_from_excel()
+    real_load_wb = mc_mod.openpyxl.load_workbook
+
+    def locked_load_wb(path, *args, **kwargs):
+        if kwargs.get("read_only"):
+            return real_load_wb(path, *args, **kwargs)
+        raise PermissionError("File is locked by another user")
+
+    monkeypatch.setattr(mc_mod.openpyxl, "load_workbook", locked_load_wb)
+    res3 = cat.register_machine_model("IrisExp", "0C9W")
+    assert res3.excel_updated is False
+    assert res3.shared_json_updated is True
+
+    monkeypatch.setattr(mc_mod.openpyxl, "load_workbook", real_load_wb)
+    cat_fresh = MachineCatalog(
+        dict_excel_path=str(dict_xlsx),
+        cache_file=str(tmp_path / "mc_fresh.json"),
+        warning_soft_root=str(vault),
+        shared_json_path=str(shared_json),
+    )
+    assert cat_fresh.sync_from_excel()[0] is True
+    assert cat_fresh.classify_firmware_filename("SC9W_S000.001.001.zip") == "IrisExp"
+
+
+def test_role_gating_add_machine_btn_and_zip_extract_self_learn(tmp_path, monkeypatch):
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    from PyQt5.QtWidgets import QApplication, QDialog, QMessageBox
+    from gui import dialogs as dlg_mod
+    from gui.main_window import MainWindow
+
+    _ = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(QMessageBox, "information", lambda *a, **k: None)
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a, **k: None)
+
+    vault = tmp_path / "vault"
+    inbox = tmp_path / "inbox"
+    vault.mkdir()
+    inbox.mkdir()
+    _make_zip(inbox / "SC9X_S000.001.001.zip", {"fw.bin": b"NEWFW"})
+
+    wb_r = openpyxl.Workbook()
+    ws_r = wb_r.active
+    ws_r.title = "DS KDTVN"
+    ws_r.append([])
+    ws_r.append([])
+    ws_r.append([])
+    ws_r.append(["STT", "Mã nhân viên", "Mã thành viên", "Họ và tên", "Phòng", "Phòng ban", "Công đoạn mặc định", "Bộ phận", "Dòng máy", "Mã code", "Tài khoản Windows", "Tài khoản TVN", "Mail", "Quyền"])
+    ws_r.append([1, "VN990001", "A_QL", "Alice", "Quản lý KTCT", "Quản lý KTCT", "", "PE", "", "1412000039", r"D\t990001", "t990001", "a@example.test", ""])
+    ws_r.append([2, "VN990002", "B_Tech", "Bob", "KTCT Cơ 2", "Cơ 2.1", "", "PE", "Polaris", "1412000089", r"D\t990002", "t990002", "b@example.test", ""])
+    roster_xlsx = tmp_path / "roster_rg.xlsx"
+    wb_r.save(roster_xlsx)
+    wb_r.close()
+
+    wb_m = openpyxl.Workbook()
+    ws_m = wb_m.active
+    ws_m.title = "Master"
+    ws_m.append(["Tên máy", "Cột B", "Cột C", "Mã máy"])
+    ws_m.append(["Polaris", "", "", "0C0V"])
+    dict_xlsx = tmp_path / "dict_rg.xlsx"
+    wb_m.save(dict_xlsx)
+    wb_m.close()
+
+    roster = RosterManager(excel_paths=[str(roster_xlsx)], cache_file=str(tmp_path / "rc_rg.json"))
+    roster.sync_from_excel()
+    cat = MachineCatalog(
+        dict_excel_path=str(dict_xlsx),
+        cache_file=str(tmp_path / "mc_rg.json"),
+        warning_soft_root=str(vault),
+        shared_json_path=str(tmp_path / "shared_rg.json"),
+    )
+    hist = HistoryStore(local_db_path=str(tmp_path / "h_rg.db"), shared_dir="")
+
+    # OFFICE view must NEVER expose add_machine_btn
+    w_off = MainWindow(roster_manager=roster, machine_catalog=cat, history_store=hist, windows_username_override="t990001", check_updates=False)
+    assert w_off.copy_view is None
+    assert w_off.check_view is not None
+    assert not hasattr(w_off.check_view, "add_machine_btn")
+    w_off.close()
+
+    # TECH view exposes add_machine_btn and ZipExtractDialog self-learns SC9X -> IrisExp in 1 pass
+    w_tech = MainWindow(roster_manager=roster, machine_catalog=cat, history_store=hist, windows_username_override="t990002", check_updates=False)
+    assert w_tech.copy_view is not None
+    assert hasattr(w_tech.copy_view, "add_machine_btn")
+
+    seen_prefill = {}
+
+    def fake_add_exec(self_dlg):
+        seen_prefill["codes"] = self_dlg.codes_edit.text()
+        self_dlg.name_edit.setText("IrisExp")
+        self_dlg._on_save()
+        return QDialog.Accepted
+
+    monkeypatch.setattr(dlg_mod.AddMachineDialog, "exec_", fake_add_exec)
+    z_dlg = dlg_mod.ZipExtractDialog(
+        w_tech,
+        warning_soft_root=str(vault),
+        machine_names=[],
+        catalog=cat,
+        lang="vi",
+    )
+    z_dlg.src_edit.setText(str(inbox))
+    z_dlg._run_vault_intake()
+
+    assert seen_prefill["codes"] == "0C9X"
+    for sub in ("ZIP_GOC", "DA_GIAI_NEN", "OLD"):
+        assert (vault / "IrisExp" / sub).is_dir()
+    assert (vault / "IrisExp" / "ZIP_GOC" / "SC9X_S000.001.001.zip").is_file()
+    assert (vault / "IrisExp" / "DA_GIAI_NEN" / "SC9X_S000.001.001" / "fw.bin").read_bytes() == b"NEWFW"
+    assert cat.classify_firmware_filename("SC9X_S000.001.002.zip") == "IrisExp"
+    assert z_dlg.target_machine == "IrisExp"
+    z_dlg.close()
+    w_tech.close()

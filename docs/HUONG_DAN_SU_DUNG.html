@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hướng dẫn sử dụng - USB Software Manager v7.0.9 (VI / ZH / EN / JA)</title>
+<title>Hướng dẫn sử dụng - USB Software Manager v7.1.0 (VI / ZH / EN / JA)</title>
 <style>
   :root {
     --primary: #0078D4;
@@ -279,7 +279,7 @@
 <header class="top-nav">
   <div class="brand">
     <span class="brand-badge">USB SOFT</span>
-    <span>Hướng dẫn sử dụng USB Software Manager v7.0.9</span>
+    <span>Hướng dẫn sử dụng USB Software Manager v7.1.0</span>
   </div>
   <div class="nav-controls">
     <div class="pill-group" id="roleFilter">
@@ -418,7 +418,7 @@
 
       <!-- ==================== VIETNAMESE ==================== -->
       <section class="lang-section active" id="lang-vi" data-lang="vi">
-        <h1>Hướng dẫn sử dụng USB Software Manager v7.0.9</h1>
+        <h1>Hướng dẫn sử dụng USB Software Manager v7.1.0</h1>
         <p>Phần mềm này gộp 2 công cụ cũ <code>CopySoftUSB v6.5</code> (bên Kỹ thuật dùng để chép phần mềm) và <code>CompareSoft v1.5</code> (bên Quản lý KTCT dùng để kiểm tra lại) vào chung 1 chỗ. Khi bạn mở phần mềm lên, máy tự xem tài khoản Windows của bạn thuộc nhóm nào rồi mở đúng màn hình của nhóm đó. Lúc nào quên thao tác, cứ bấm phím <strong>F1</strong> hoặc nút <strong>Hướng dẫn (F1)</strong> ở góc trên bên phải là trang này mở lại ngay.</p>
 
         <h2 id="vi-roles">1. Mở phần mềm lên ai thấy màn hình nào?</h2>
@@ -509,7 +509,7 @@
               Màu đỏ viền trắng là có ổ báo NG hoặc chưa ngắt xong, cần đọc kỹ chi tiết trước khi rút.
             </td></tr>
             <tr><td><span class="num-dot">8</span><strong>Thanh 4 bước ngang</strong></td><td>Cho biết phần mềm đang chạy đến bước nào: <code>1. Format FAT32</code>, <code>2. Copy vào USB</code>, <code>3. Kiểm tra lại USB</code>, <code>4. Ngắt USB an toàn</code>. Ô đang chạy có màu xanh dương, ô xong rồi đổi sang xanh lá.</td></tr>
-            <tr><td><span class="num-dot">9</span><strong>Loại máy / thư mục kho</strong></td><td>Danh sách máy lấy từ thư mục <code>(WARNING) SOFT</code>. Các dòng máy bạn phụ trách sẽ tự xếp lên đầu để dễ chọn.</td></tr>
+            <tr><td><span class="num-dot">9</span><strong>Loại máy / thư mục kho &amp; + Thêm máy mới</strong></td><td>Danh sách máy lấy từ thư mục <code>(WARNING) SOFT</code>. Các dòng máy bạn phụ trách sẽ tự xếp lên đầu để dễ chọn. Khi có dòng máy mới, bên Kỹ thuật bấm nút <strong>+ Thêm máy mới</strong> ngay cạnh ô chọn máy để tạo thư mục mới (gồm sẵn <code>ZIP_GOC</code>, <code>DA_GIAI_NEN</code>, <code>OLD</code>) và lưu mã 4 ký tự luôn mà không cần mở thư mục mạng hay sửa Excel bằng tay. Nếu lúc đó có người khác đang mở Excel, phần mềm sẽ tạm lưu vào file mã chung nội bộ để các máy khác vẫn nhận ngay.</td></tr>
             <tr><td><span class="num-dot">10</span><strong>Hoặc chọn thư mục nguồn khác</strong></td><td>Chỉ điền khi muốn chép tạm từ 1 thư mục riêng trên máy tính. Nếu để trống thì phần mềm lấy theo Loại máy ở ô trên.</td></tr>
             <tr><td><span class="num-dot">11</span><strong>Chọn file hướng xuất (.txt) / Nạp file .txt</strong></td><td>Đọc nhanh danh sách mã phần mềm theo hướng xuất hàng (nhận được cả file UTF-8 lẫn tiếng Nhật), điền vào khung chữ lớn bên dưới để bạn xem lại trước khi chạy.</td></tr>
             <tr><td><span class="num-dot">12</span><strong>Xóa danh sách</strong></td><td>Xóa hết chữ trong khung danh sách phần mềm để chọn hoặc nhập lại.</td></tr>
@@ -550,7 +550,7 @@
         </div>
         <div class="faq-item">
           <div class="faq-q">4. Tải file .zip tên lạ không bắt đầu bằng mã máy 4 ký tự thì làm sao?</div>
-          <div class="faq-a">Trong hộp thoại <strong>Nhập &amp; Giải nén ZIP mới</strong>, phần mềm sẽ báo tên những file chưa nhận ra. Bạn chọn tay loại máy ở ô <strong>Loại máy đích</strong> rồi bấm chạy lại.</div>
+          <div class="faq-a">Trong hộp thoại <strong>Nhập &amp; Giải nén ZIP mới</strong>, nếu gặp file <code>.zip</code> có mã 4 ký tự mới, phần mềm sẽ tự bật khung hỏi bạn đặt tên dòng máy mới hoặc gắn vào máy có sẵn (đã điền sẵn mã gợi ý). Bạn bấm <strong>Lưu và tạo thư mục</strong> là phần mềm tự tạo thư mục, lưu mã cho những lần sau và giải nén luôn file đó trong 1 lần bấm. Trường hợp file không theo quy tắc mã 4 ký tự, bạn chọn tay ở ô <strong>Loại máy đích</strong> rồi chạy lại.</div>
         </div>
         <div class="faq-item">
           <div class="faq-q">5. Sao USB đã báo kiểm tra OK nhưng lại báo chưa ngắt kết nối an toàn?</div>
@@ -572,7 +572,7 @@
 
       <!-- ==================== CHINESE ==================== -->
       <section class="lang-section" id="lang-zh" data-lang="zh">
-        <h1>USB 软件复制与核对工具 使用说明书 (v7.0.9)</h1>
+        <h1>USB 软件复制与核对工具 使用说明书 (v7.1.0)</h1>
         <p>本工具整合了原有的 <code>CopySoftUSB v6.5</code>（工程技术）与 <code>CompareSoft v1.5</code>（管理组核对）。随时可点击右上角 <strong>使用说明 (F1)</strong> 或按 <strong>F1</strong> 打开。</p>
         <h2>1. 角色自动分流</h2>
         <ul>
@@ -597,7 +597,7 @@
 
       <!-- ==================== ENGLISH ==================== -->
       <section class="lang-section" id="lang-en" data-lang="en">
-        <h1>USB Software Manager v7.0.9 User Guide</h1>
+        <h1>USB Software Manager v7.1.0 User Guide</h1>
         <p>This app unifies <code>CopySoftUSB v6.5</code> (Engineering) and <code>CompareSoft v1.5</code> (Office Management). Press <strong>F1</strong> or click <strong>User Guide (F1)</strong> at any time to reopen this guide.</p>
         <h2>1. Automatic Role Routing</h2>
         <ul>
@@ -622,7 +622,7 @@
 
       <!-- ==================== JAPANESE ==================== -->
       <section class="lang-section" id="lang-ja" data-lang="ja">
-        <h1>USB ソフトコピー・照合ツール 使い方ガイド (v7.0.9)</h1>
+        <h1>USB ソフトコピー・照合ツール 使い方ガイド (v7.1.0)</h1>
         <p>本ツールは <code>CopySoftUSB v6.5</code>（技術担当）と <code>CompareSoft v1.5</code>（管理係）を統合したアプリです。画面右上の <strong>使い方ガイド (F1)</strong> または <strong>F1</strong> キーでいつでも開けます。</p>
         <h2>1. アカウント別の自動画面切替</h2>
         <ul>

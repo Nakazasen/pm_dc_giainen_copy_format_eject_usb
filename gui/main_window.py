@@ -218,6 +218,7 @@ class MainWindow(QMainWindow):
                 roster_manager=self.roster_manager,
                 history_store=self.history_store,
                 outlook_notifier=self.outlook_notifier,
+                machine_catalog=self.machine_catalog,
                 lang=self.lang,
             )
             self.check_view = CheckUsbView(
@@ -234,6 +235,7 @@ class MainWindow(QMainWindow):
                 roster_manager=self.roster_manager,
                 history_store=self.history_store,
                 outlook_notifier=self.outlook_notifier,
+                machine_catalog=self.machine_catalog,
                 lang=self.lang,
             )
             self.stack.addWidget(self.copy_view)

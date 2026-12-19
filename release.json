@@ -1,10 +1,10 @@
 {
   "name": "USBSoftManager",
-  "version": "7.0.9",
+  "version": "7.1.0",
   "channel": "stable",
   "policy": "HASH_ONLY_LAN",
   "database_schema": 1,
   "min_app_version": "7.0.0",
   "min_launcher_version": "1.0.0",
-  "notes": "Phiên bản 7.0.9: (1) Hỗ trợ thêm dòng máy mới (ví dụ IrisExp, Polaris2, IrisGSA) qua file từ điển Excel và thư mục thực tế trên kho (WARNING) SOFT mà không cần build lại phần mềm và không gom nhầm vào thư mục máy cũ; (2) Phân loại DF IRIS về thư mục DF thay vì Iris; (3) Hỗ trợ mã firmware 4 ký tự không bắt đầu bằng số 0 (như SC2KA_...zip, C2KA_...zip); (4) Tự đồng bộ từ điển mã máy khi nhập ZIP và khi bấm nút Đồng bộ nhân sự; (5) Ưu tiên đúng dòng máy phụ trách theo tên thư mục đã chuẩn hóa thay vì khớp chuỗi con."
+  "notes": "Phiên bản 7.1.0: (1) Thêm nút + Thêm máy mới ngay trên màn hình Kỹ thuật và trong hộp thoại Nhập & Giải nén ZIP mới để tạo thư mục máy mới (kèm sẵn ZIP_GOC, DA_GIAI_NEN, OLD) mà không cần mở thư mục mạng hay sửa file Excel bằng tay; (2) Tự hỏi đặt tên máy hoặc gắn vào máy có sẵn khi nhập file .zip mang mã 4 ký tự mới, sau đó tự phân loại và giải nén ngay trong 1 lượt; (3) Lưu song song vào từ điển Excel và file mã chung nội bộ để không bị kẹt khi người khác đang mở Excel; (4) Màn hình Quản lý KTCT giữ nguyên chế độ chỉ đọc, không có nút tạo máy hay ghi kho."
 }

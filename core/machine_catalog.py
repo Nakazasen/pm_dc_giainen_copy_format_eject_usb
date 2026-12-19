@@ -23,6 +23,64 @@ class MachineFamily:
     codes_4char: List[str] = field(default_factory=list)
 
 
+@dataclass
+class RegisterMachineResult:
+    """Outcome of creating a new machine folder and saving its firmware codes."""
+
+    folder_name: str
+    folder_path: str
+    codes_added: List[str]
+    excel_updated: bool
+    shared_json_updated: bool
+    message: str
+
+
+_RESERVED_WIN_NAMES = {
+    "CON", "PRN", "AUX", "NUL",
+    *(f"COM{i}" for i in range(1, 10)),
+    *(f"LPT{i}" for i in range(1, 10)),
+}
+_RESERVED_VAULT_NAMES = {"OLD", "ZIP_GOC", "DA_GIAI_NEN"}
+_ILLEGAL_WIN_CHARS_RE = re.compile(r'[<>:"/\\|?*]')
+
+
+def validate_machine_name(machine_name: str) -> str:
+    """Validate a new machine folder name for Windows and (WARNING) SOFT safety."""
+    cleaned = str(machine_name or "").strip()
+    if not cleaned:
+        raise ValueError("Hãy nhập tên dòng máy mới (ví dụ: IrisExp).")
+    if ".." in cleaned or "\\" in cleaned or "/" in cleaned or ":" in cleaned:
+        raise ValueError("Tên dòng máy không được chứa ký tự đường dẫn (\\, /, :, ..).")
+    if _ILLEGAL_WIN_CHARS_RE.search(cleaned) or any(ord(ch) < 32 for ch in cleaned):
+        raise ValueError('Tên dòng máy không được chứa ký tự đặc biệt (< > : " / \\ | ? *).')
+    if cleaned.endswith("."):
+        raise ValueError("Tên dòng máy không được kết thúc bằng dấu chấm.")
+    stem_upper = cleaned.split(".", 1)[0].upper()
+    if stem_upper in _RESERVED_WIN_NAMES or cleaned.upper() in _RESERVED_VAULT_NAMES:
+        raise ValueError(f"Tên '{cleaned}' trùng tên hệ thống hoặc thư mục lưu trữ, hãy chọn tên khác.")
+    return cleaned
+
+
+def extract_canonical_model_code(token_or_filename: str) -> str:
+    """Normalize a firmware ZIP filename or raw code token into its canonical dictionary code."""
+    raw = str(token_or_filename or "").strip()
+    if not raw:
+        return ""
+    stem = os.path.splitext(os.path.basename(raw))[0].upper()
+    prefix = stem.split("_", 1)[0].strip()
+    if not prefix or not re.fullmatch(r"[A-Z0-9]+", prefix):
+        return ""
+    if len(prefix) == 5 and prefix.startswith("S"):
+        return prefix[1:]
+    if len(prefix) == 4 and prefix[0] in ("S", "D"):
+        return "0" + prefix[1:]
+    if len(prefix) == 3:
+        return "0" + prefix
+    if len(prefix) == 4:
+        return prefix
+    return ""
+
+
 _IGNORE_VAULT_ROOT_NAMES = {"old", "pham mem", "program 確認結果", "2025"}
 
 
@@ -182,15 +240,26 @@ class MachineCatalog:
         dict_excel_path: Optional[str] = None,
         cache_file: Optional[str] = None,
         warning_soft_root: Optional[str] = None,
+        shared_json_path: Optional[str] = None,
     ) -> None:
+        is_default_prod = dict_excel_path is None and cache_file is None
         self.dict_excel_path = dict_excel_path if dict_excel_path is not None else _cfg.MACHINE_DICT_EXCEL_PATH
         self.cache_file = cache_file if cache_file is not None else _cfg.MACHINE_CACHE_FILE
         self.warning_soft_root = warning_soft_root if warning_soft_root is not None else _cfg.WARNING_SOFT_ROOT
+        if shared_json_path is not None:
+            self.shared_json_path = shared_json_path
+        elif is_default_prod and _cfg.SHARED_APP_DATA_DIR:
+            self.shared_json_path = os.path.join(_cfg.SHARED_APP_DATA_DIR, "custom_machine_codes.json")
+        else:
+            self.shared_json_path = ""
         self.code_to_folder: Dict[str, str] = dict(BUILTIN_CODE_TO_FOLDER)
+        self._custom_code_to_folder: Dict[str, str] = {}
         self._cached_excel_mtime_ns: Optional[int] = None
+        self._cached_shared_mtime_ns: Optional[int] = None
         self._cached_vault_folders: Optional[List[str]] = None
         self._cache_loaded: bool = False
         self._load_cache()
+        self._load_shared_json()
 
     def _load_cache(self) -> None:
         if not self.cache_file or not os.path.isfile(self.cache_file):
@@ -204,6 +273,9 @@ class MachineCatalog:
                 if isinstance(raw_mtime, int):
                     self._cached_excel_mtime_ns = raw_mtime
                     self._cache_loaded = True
+                raw_shared_mtime = data.get("shared_mtime_ns")
+                if isinstance(raw_shared_mtime, int):
+                    self._cached_shared_mtime_ns = raw_shared_mtime
                 raw_folders = data.get("vault_folders")
                 if isinstance(raw_folders, list):
                     self._cached_vault_folders = [str(x) for x in raw_folders]
@@ -220,6 +292,7 @@ class MachineCatalog:
                     {
                         "code_to_folder": self.code_to_folder,
                         "excel_mtime_ns": self._cached_excel_mtime_ns,
+                        "shared_mtime_ns": self._cached_shared_mtime_ns,
                         "vault_folders": self._cached_vault_folders,
                     },
                     f,
@@ -229,13 +302,99 @@ class MachineCatalog:
         except Exception as exc:
             write_log(f"Failed saving machine catalog cache: {exc}", error=True)
 
+    def _load_shared_json(self) -> bool:
+        if not self.shared_json_path or not os.path.isfile(self.shared_json_path):
+            return False
+        try:
+            with open(self.shared_json_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                custom_map = data.get("code_to_folder")
+                if isinstance(custom_map, dict):
+                    for k, v in custom_map.items():
+                        code = str(k).strip().upper()
+                        folder = str(v).strip()
+                        if code and folder:
+                            self._custom_code_to_folder[code] = folder
+                            self.code_to_folder[code] = folder
+            self._cached_shared_mtime_ns = os.stat(self.shared_json_path).st_mtime_ns
+            return True
+        except Exception as exc:
+            write_log(f"Failed loading shared custom machine codes: {exc}", error=True)
+            return False
+
+    def _save_shared_json(self, new_folder: str) -> bool:
+        if not self.shared_json_path:
+            return False
+        merged_codes: Dict[str, str] = {}
+        machines: List[str] = []
+        if os.path.isfile(self.shared_json_path):
+            try:
+                with open(self.shared_json_path, "r", encoding="utf-8") as f:
+                    old_data = json.load(f)
+                if isinstance(old_data, dict):
+                    old_map = old_data.get("code_to_folder")
+                    if isinstance(old_map, dict):
+                        for k, v in old_map.items():
+                            merged_codes[str(k).strip().upper()] = str(v).strip()
+                    old_machines = old_data.get("machines")
+                    if isinstance(old_machines, list):
+                        machines = [str(m).strip() for m in old_machines if str(m).strip()]
+            except Exception as exc:
+                write_log(f"Failed reading existing shared custom machine codes: {exc}", error=True)
+        for k, v in self._custom_code_to_folder.items():
+            merged_codes[k] = v
+        if new_folder and new_folder.lower() not in {m.lower() for m in machines}:
+            machines.append(new_folder)
+        tmp_path = f"{self.shared_json_path}.tmp"
+        try:
+            parent = os.path.dirname(self.shared_json_path)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            with open(tmp_path, "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "code_to_folder": dict(sorted(merged_codes.items())),
+                        "machines": sorted(machines, key=lambda s: s.lower()),
+                    },
+                    f,
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            os.replace(tmp_path, self.shared_json_path)
+            self._cached_shared_mtime_ns = os.stat(self.shared_json_path).st_mtime_ns
+            return True
+        except Exception as exc:
+            write_log(f"Failed saving shared custom machine codes: {exc}", error=True)
+            try:
+                if os.path.exists(tmp_path):
+                    os.remove(tmp_path)
+            except OSError:
+                pass
+            return False
+
     def ensure_loaded(self) -> bool:
-        """Sync from Excel when cache is missing, stale, or vault folders changed."""
+        """Sync from Excel/shared JSON when cache is missing, stale, or vault folders changed."""
+        shared_changed = False
+        if self.shared_json_path and os.path.isfile(self.shared_json_path):
+            try:
+                cur_shared_mtime = os.stat(self.shared_json_path).st_mtime_ns
+                if self._cached_shared_mtime_ns != cur_shared_mtime:
+                    shared_changed = True
+            except OSError:
+                pass
+
         if not self.dict_excel_path or not os.path.isfile(self.dict_excel_path):
-            return bool(self._cache_loaded)
+            if shared_changed:
+                self._load_shared_json()
+                self._save_cache()
+            return bool(self._cache_loaded or shared_changed)
         try:
             cur_mtime = os.stat(self.dict_excel_path).st_mtime_ns
         except OSError:
+            if shared_changed:
+                self._load_shared_json()
+                self._save_cache()
             return bool(self._cache_loaded)
         cur_folders: Optional[List[str]] = None
         if self.warning_soft_root and os.path.isdir(self.warning_soft_root):
@@ -248,11 +407,15 @@ class MachineCatalog:
         if need_sync:
             ok, _ = self.sync_from_excel()
             return ok
+        if shared_changed:
+            self._load_shared_json()
+            self._save_cache()
         return True
 
     def sync_from_excel(self, warning_soft_root: Optional[str] = None) -> tuple[bool, str]:
         """Refresh 4-char machine code mappings from pm_sosanhbom file_loaimay_nhommail.xlsx."""
         if not self.dict_excel_path or not os.path.isfile(self.dict_excel_path):
+            self._load_shared_json()
             return False, f"Không tìm thấy từ điển loại máy: {self.dict_excel_path}"
         vault_root = warning_soft_root if warning_soft_root is not None else self.warning_soft_root
         existing_folders = _read_existing_vault_folders(vault_root)
@@ -280,14 +443,123 @@ class MachineCatalog:
             self._cached_excel_mtime_ns = os.stat(self.dict_excel_path).st_mtime_ns
             self._cached_vault_folders = existing_folders
             self._cache_loaded = True
+            # Keep shared custom codes layered on top so locked-Excel entries are never lost
+            self._load_shared_json()
+            for k, v in self._custom_code_to_folder.items():
+                self.code_to_folder[k] = v
             self._save_cache()
             return True, f"Đã đồng bộ {added} mã máy từ từ điển."
         except Exception as exc:
             write_log(f"Machine catalog sync error: {exc}", error=True)
+            self._load_shared_json()
             return False, str(exc)
         finally:
             if wb is not None:
                 wb.close()
+
+    def register_machine_model(
+        self,
+        machine_name: str,
+        raw_codes: Sequence[str] | str = (),
+        warning_soft_root: Optional[str] = None,
+    ) -> RegisterMachineResult:
+        """Create <vault>/<machine_name>/{ZIP_GOC,DA_GIAI_NEN,OLD} and persist codes to Excel + shared JSON."""
+        folder_name = validate_machine_name(machine_name)
+        vault_root = warning_soft_root if warning_soft_root is not None else self.warning_soft_root
+        if not vault_root:
+            raise ValueError("Chưa cấu hình đường dẫn kho phần mềm (WARNING) SOFT.")
+
+        vault_abs = os.path.abspath(vault_root)
+        folder_path = os.path.abspath(os.path.join(vault_abs, folder_name))
+        if os.path.normcase(os.path.commonpath([folder_path, vault_abs])) != os.path.normcase(vault_abs):
+            raise ValueError("Tên dòng máy không hợp lệ (nằm ngoài thư mục kho).")
+
+        for sub in ("", "ZIP_GOC", "DA_GIAI_NEN", "OLD"):
+            target = os.path.join(folder_path, sub) if sub else folder_path
+            os.makedirs(target, exist_ok=True)
+
+        if isinstance(raw_codes, str):
+            tokens = [t for t in re.split(r"[;,\s\r\n]+", raw_codes) if t.strip()]
+        else:
+            tokens = [str(t).strip() for t in raw_codes if str(t).strip()]
+
+        codes_added: List[str] = []
+        seen: set[str] = set()
+        for tok in tokens:
+            canon = extract_canonical_model_code(tok)
+            if canon and canon not in seen:
+                seen.add(canon)
+                codes_added.append(canon)
+                self.code_to_folder[canon] = folder_name
+                self._custom_code_to_folder[canon] = folder_name
+
+        excel_updated = False
+        excel_locked_note = ""
+        if self.dict_excel_path and os.path.isfile(self.dict_excel_path):
+            wb = None
+            try:
+                wb = openpyxl.load_workbook(self.dict_excel_path)
+                sheet_name = "Master" if "Master" in wb.sheetnames else wb.sheetnames[0]
+                ws = wb[sheet_name]
+                matched_row = None
+                for row_idx in range(2, ws.max_row + 1):
+                    cell_name = ws.cell(row=row_idx, column=1).value
+                    if cell_name and str(cell_name).strip().lower() == folder_name.lower():
+                        matched_row = row_idx
+                        break
+                if matched_row is not None:
+                    existing_raw = ws.cell(row=matched_row, column=4).value
+                    merged: List[str] = []
+                    merged_seen: set[str] = set()
+                    if existing_raw:
+                        for part in re.split(r"[;,]", str(existing_raw)):
+                            c = part.strip().upper()
+                            if c and c not in merged_seen:
+                                merged_seen.add(c)
+                                merged.append(c)
+                    for c in codes_added:
+                        if c not in merged_seen:
+                            merged_seen.add(c)
+                            merged.append(c)
+                    ws.cell(row=matched_row, column=4, value="; ".join(merged) if merged else None)
+                else:
+                    ws.append([folder_name, None, None, "; ".join(codes_added) if codes_added else None])
+                wb.save(self.dict_excel_path)
+                self._cached_excel_mtime_ns = os.stat(self.dict_excel_path).st_mtime_ns
+                excel_updated = True
+            except (PermissionError, OSError) as exc:
+                write_log(f"Excel dictionary locked while saving {folder_name}: {exc}", error=True)
+                excel_locked_note = "File Excel đang được người khác mở nên tạm lưu qua file chung nội bộ."
+            except Exception as exc:
+                write_log(f"Excel dictionary update error for {folder_name}: {exc}", error=True)
+                excel_locked_note = f"Chưa ghi được vào Excel ({exc}), đã tạm lưu qua file chung nội bộ."
+            finally:
+                if wb is not None:
+                    wb.close()
+
+        shared_json_updated = self._save_shared_json(folder_name)
+        self._cached_vault_folders = _read_existing_vault_folders(vault_abs)
+        self._cache_loaded = True
+        self._save_cache()
+
+        parts = [f"Đã sẵn sàng thư mục {folder_name} (gồm ZIP_GOC, DA_GIAI_NEN, OLD)."]
+        if codes_added:
+            parts.append(f"Đã lưu mã: {', '.join(codes_added)}.")
+        if excel_updated:
+            parts.append("Đã cập nhật vào file từ điển Excel.")
+        elif excel_locked_note:
+            parts.append(excel_locked_note)
+        elif shared_json_updated:
+            parts.append("Đã lưu vào danh sách mã chung nội bộ.")
+
+        return RegisterMachineResult(
+            folder_name=folder_name,
+            folder_path=folder_path,
+            codes_added=codes_added,
+            excel_updated=excel_updated,
+            shared_json_updated=shared_json_updated,
+            message="\n".join(parts),
+        )
 
     def classify_firmware_filename(self, filename: str) -> Optional[str]:
         """Map firmware archive name like 'SC4N_S000.D01.004_BOOTIN.zip' or 'SC2KA_S000.001.001.zip' to NAS folder."""

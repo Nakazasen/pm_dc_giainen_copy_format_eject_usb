@@ -28,7 +28,8 @@ from PyQt5.QtWidgets import (
 )
 
 from core.i18n import tr
-from pc0680_box_sync.inbox_sorter import sort_zip_files_into_vault
+from core.machine_catalog import MachineCatalog, extract_canonical_model_code
+from pc0680_box_sync.inbox_sorter import sort_zip_files_into_vault, verify_zip_integrity
 from services.file_manager import extract_all_zip
 from services.history_store import HistoryStore
 
@@ -213,6 +214,123 @@ class HistoryDialog(QDialog):
             QMessageBox.critical(self, tr(self.lang, "msg_error"), str(exc))
 
 
+class AddMachineDialog(QDialog):
+    """Create a new (WARNING) SOFT machine folder and/or attach 4-char firmware codes."""
+
+    def __init__(
+        self,
+        parent=None,
+        *,
+        catalog: Optional[MachineCatalog] = None,
+        warning_soft_root: str = "",
+        existing_machines: Optional[List[str]] = None,
+        prefill_codes: Optional[List[str]] = None,
+        sample_files: Optional[List[str]] = None,
+        lang: str = "vi",
+    ) -> None:
+        super().__init__(parent)
+        self.lang = lang
+        self.warning_soft_root = warning_soft_root
+        self.catalog = catalog or MachineCatalog(warning_soft_root=warning_soft_root)
+        self.registered_machine: str = ""
+        self.registered_codes: List[str] = []
+
+        self.setWindowTitle(tr(lang, "add_machine_title"))
+        self.setMinimumWidth(520)
+
+        layout = QVBoxLayout(self)
+        layout.setSpacing(10)
+
+        if sample_files:
+            samples = ", ".join(sample_files[:5])
+            if len(sample_files) > 5:
+                samples += f", +{len(sample_files) - 5}"
+            banner = QLabel(
+                tr(lang, "add_machine_sample_note").format(count=len(sample_files), samples=samples)
+            )
+            banner.setWordWrap(True)
+            banner.setStyleSheet(
+                "background:#FEF3C7; color:#92400E; border:1px solid #F59E0B; "
+                "border-radius:6px; padding:8px; font-weight:600;"
+            )
+            layout.addWidget(banner)
+
+        self.rb_new = QRadioButton(tr(lang, "add_machine_mode_new"))
+        self.rb_existing = QRadioButton(tr(lang, "add_machine_mode_existing"))
+        self.rb_new.setChecked(True)
+        self.rb_existing.setEnabled(bool(existing_machines))
+        self.rb_new.toggled.connect(self._sync_mode)
+        layout.addWidget(self.rb_new)
+
+        new_row = QHBoxLayout()
+        new_row.addWidget(QLabel(tr(lang, "add_machine_name_lbl")))
+        self.name_edit = QLineEdit()
+        self.name_edit.setPlaceholderText(tr(lang, "add_machine_name_ph"))
+        new_row.addWidget(self.name_edit, 1)
+        layout.addLayout(new_row)
+
+        layout.addWidget(self.rb_existing)
+        self.existing_combo = QComboBox()
+        for name in (existing_machines or []):
+            clean = str(name).strip()
+            if clean:
+                self.existing_combo.addItem(clean, clean)
+        layout.addWidget(self.existing_combo)
+
+        codes_lbl = QLabel(tr(lang, "add_machine_codes_lbl"))
+        codes_lbl.setWordWrap(True)
+        layout.addWidget(codes_lbl)
+        self.codes_edit = QLineEdit("; ".join(prefill_codes or []))
+        self.codes_edit.setPlaceholderText(tr(lang, "add_machine_codes_ph"))
+        layout.addWidget(self.codes_edit)
+
+        btn_row = QHBoxLayout()
+        btn_row.addStretch()
+        cancel_btn = QPushButton(tr(lang, "btn_close"))
+        cancel_btn.clicked.connect(self.reject)
+        self.save_btn = QPushButton(tr(lang, "add_machine_save_btn"))
+        self.save_btn.setObjectName("primaryTechBtn")
+        self.save_btn.clicked.connect(self._on_save)
+        btn_row.addWidget(cancel_btn)
+        btn_row.addWidget(self.save_btn)
+        layout.addLayout(btn_row)
+
+        self._sync_mode()
+
+    def _sync_mode(self) -> None:
+        is_new = self.rb_new.isChecked()
+        self.name_edit.setEnabled(is_new)
+        self.existing_combo.setEnabled(not is_new and self.existing_combo.count() > 0)
+
+    def _on_save(self) -> None:
+        target_name = (
+            self.name_edit.text().strip()
+            if self.rb_new.isChecked()
+            else self.existing_combo.currentText().strip()
+        )
+        raw_codes = self.codes_edit.text().strip()
+        try:
+            res = self.catalog.register_machine_model(
+                target_name,
+                raw_codes=raw_codes,
+                warning_soft_root=self.warning_soft_root,
+            )
+        except ValueError as exc:
+            QMessageBox.warning(self, tr(self.lang, "msg_warn"), str(exc))
+            return
+        except PermissionError as exc:
+            QMessageBox.warning(self, tr(self.lang, "msg_warn"), str(exc))
+            return
+        except Exception as exc:
+            QMessageBox.critical(self, tr(self.lang, "msg_error"), str(exc))
+            return
+
+        self.registered_machine = res.folder_name
+        self.registered_codes = list(res.codes_added)
+        QMessageBox.information(self, tr(self.lang, "msg_info"), res.message)
+        self.accept()
+
+
 class ZipExtractDialog(QDialog):
     """Import .zip downloads into (WARNING) SOFT/<Machine> or extract directly inside one folder."""
 
@@ -222,10 +340,13 @@ class ZipExtractDialog(QDialog):
         default_dir: str = "",
         warning_soft_root: str = "",
         machine_names: Optional[List[str]] = None,
+        catalog: Optional[MachineCatalog] = None,
         lang: str = "vi",
     ) -> None:
         super().__init__(parent)
         self.lang = lang
+        self.catalog = catalog
+        self._machine_names: List[str] = [str(m).strip() for m in (machine_names or []) if str(m).strip()]
         self.extracted_codes: List[str] = []
         self.target_machine: str = ""
         self.autofill_selected: bool = True
@@ -289,6 +410,10 @@ class ZipExtractDialog(QDialog):
             if clean:
                 self.machine_override_combo.addItem(clean, clean)
         m_row.addWidget(self.machine_override_combo, 1)
+        self.add_machine_btn = QPushButton(tr(lang, "btn_create_machine_short"))
+        self.add_machine_btn.setToolTip(tr(lang, "tip_add_machine"))
+        self.add_machine_btn.clicked.connect(self._open_add_machine_dialog)
+        m_row.addWidget(self.add_machine_btn)
         v_lay.addLayout(m_row)
 
         self.chk_archive_old = QCheckBox(
@@ -369,6 +494,34 @@ class ZipExtractDialog(QDialog):
         if folder:
             self.vault_edit.setText(folder)
 
+    def _register_combo_machine(self, folder_name: str, *, select: bool = False) -> None:
+        if not folder_name:
+            return
+        idx = self.machine_override_combo.findData(folder_name)
+        if idx < 0:
+            self.machine_override_combo.addItem(folder_name, folder_name)
+            idx = self.machine_override_combo.findData(folder_name)
+        if folder_name not in self._machine_names:
+            self._machine_names.append(folder_name)
+        if select and idx >= 0:
+            self.machine_override_combo.setCurrentIndex(idx)
+
+    def _open_add_machine_dialog(self) -> None:
+        vault_root = self.vault_edit.text().strip()
+        if not vault_root or not os.path.isdir(vault_root):
+            QMessageBox.warning(self, tr(self.lang, "msg_warn"), "Hãy chọn thư mục kho (WARNING) SOFT hợp lệ.")
+            return
+        cat = self.catalog or MachineCatalog(warning_soft_root=vault_root)
+        dlg = AddMachineDialog(
+            self,
+            catalog=cat,
+            warning_soft_root=vault_root,
+            existing_machines=list(self._machine_names),
+            lang=self.lang,
+        )
+        if dlg.exec_() == QDialog.Accepted and dlg.registered_machine:
+            self._register_combo_machine(dlg.registered_machine, select=True)
+
     def _browse(self) -> None:
         folder = QFileDialog.getExistingDirectory(self, tr(self.lang, "extract_title"), self.path_edit.text().strip())
         if folder:
@@ -405,10 +558,43 @@ class ZipExtractDialog(QDialog):
             return
 
         override = str(self.machine_override_combo.currentData() or "").strip() or None
+        cat = self.catalog or MachineCatalog(warning_soft_root=vault_root)
+        cat.ensure_loaded()
+
+        if override is None:
+            unknown_names: List[str] = []
+            suggested_codes: List[str] = []
+            seen_codes: set[str] = set()
+            for zp in zip_paths:
+                if not zp.lower().endswith(".zip") or not os.path.isfile(zp):
+                    continue
+                if not verify_zip_integrity(zp):
+                    continue
+                fname = os.path.basename(zp)
+                if not cat.classify_firmware_filename(fname):
+                    unknown_names.append(fname)
+                    canon = extract_canonical_model_code(fname)
+                    if canon and canon not in seen_codes:
+                        seen_codes.add(canon)
+                        suggested_codes.append(canon)
+            if unknown_names:
+                learn_dlg = AddMachineDialog(
+                    self,
+                    catalog=cat,
+                    warning_soft_root=vault_root,
+                    existing_machines=list(self._machine_names),
+                    prefill_codes=suggested_codes,
+                    sample_files=unknown_names,
+                    lang=self.lang,
+                )
+                if learn_dlg.exec_() == QDialog.Accepted and learn_dlg.registered_machine:
+                    self._register_combo_machine(learn_dlg.registered_machine, select=False)
+
         try:
             rep = sort_zip_files_into_vault(
                 zip_paths,
                 vault_root,
+                catalog=cat,
                 target_machine_override=override,
                 delete_source=self.chk_delete_src.isChecked(),
                 archive_superseded=self.chk_archive_old.isChecked(),

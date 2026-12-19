@@ -30,9 +30,9 @@ from PyQt5.QtWidgets import (
 from core.auth_roster import RosterManager, UserProfile
 from core.config import WARNING_SOFT_ROOT
 from core.i18n import tr
-from core.machine_catalog import discover_shipment_txt_files, list_machine_folders
+from core.machine_catalog import MachineCatalog, discover_shipment_txt_files, list_machine_folders
 from core.worker import TaskWorker
-from gui.dialogs import ResultBadgeDialog, UrgentCheckDialog, ZipExtractDialog
+from gui.dialogs import AddMachineDialog, ResultBadgeDialog, UrgentCheckDialog, ZipExtractDialog
 from services.file_manager import parse_software_list_text, read_software_list_file
 from services.history_store import HistoryEntry, HistoryStore
 from services.outlook_notifier import OutlookNotifier
@@ -55,6 +55,7 @@ class CopyUsbView(QWidget):
         roster_manager: RosterManager,
         history_store: HistoryStore,
         outlook_notifier: OutlookNotifier,
+        machine_catalog: Optional[MachineCatalog] = None,
         lang: str = "vi",
         parent=None,
     ) -> None:
@@ -63,6 +64,7 @@ class CopyUsbView(QWidget):
         self.roster_manager = roster_manager
         self.history_store = history_store
         self.outlook_notifier = outlook_notifier
+        self.machine_catalog = machine_catalog or MachineCatalog()
         self.lang = lang
         self._worker: Optional[TaskWorker] = None
         self._machine_paths: Dict[str, str] = {}
@@ -114,6 +116,9 @@ class CopyUsbView(QWidget):
         self.machine_combo.currentIndexChanged.connect(self._on_machine_changed)
         m_row.addWidget(self.lbl_machine)
         m_row.addWidget(self.machine_combo, 1)
+        self.add_machine_btn = QPushButton()
+        self.add_machine_btn.clicked.connect(self._open_add_machine_dialog)
+        m_row.addWidget(self.add_machine_btn)
         left.addLayout(m_row)
 
         c_row = QHBoxLayout()
@@ -244,6 +249,8 @@ class CopyUsbView(QWidget):
             lbl.setText(tr(self.lang, f"step_{idx}"))
         self.source_group.setTitle(tr(self.lang, "group_source"))
         self.lbl_machine.setText(tr(self.lang, "lbl_machine"))
+        self.add_machine_btn.setText(tr(self.lang, "btn_add_machine"))
+        self.add_machine_btn.setToolTip(tr(self.lang, "tip_add_machine"))
         self.lbl_custom.setText(tr(self.lang, "lbl_custom_source"))
         self.lbl_txt.setText(tr(self.lang, "lbl_shipment_txt"))
         self.browse_source_btn.setText(tr(self.lang, "btn_browse"))
@@ -336,6 +343,23 @@ class CopyUsbView(QWidget):
             except Exception as exc:
                 QMessageBox.critical(self, tr(self.lang, "msg_error"), str(exc))
 
+    def _open_add_machine_dialog(self) -> None:
+        if not WARNING_SOFT_ROOT:
+            QMessageBox.warning(self, tr(self.lang, "msg_warn"), "Chưa cấu hình đường dẫn kho (WARNING) SOFT.")
+            return
+        dlg = AddMachineDialog(
+            self,
+            catalog=self.machine_catalog,
+            warning_soft_root=WARNING_SOFT_ROOT,
+            existing_machines=list(self._machine_paths.keys()),
+            lang=self.lang,
+        )
+        if dlg.exec_() == QDialog.Accepted and dlg.registered_machine:
+            self.reload_machines()
+            idx = self.machine_combo.findText(dlg.registered_machine)
+            if idx >= 0:
+                self.machine_combo.setCurrentIndex(idx)
+
     def _open_extract_dialog(self) -> None:
         default_dir = self.custom_source_edit.text().strip() or (self.machine_combo.currentData() or "")
         dlg = ZipExtractDialog(
@@ -343,9 +367,11 @@ class CopyUsbView(QWidget):
             default_dir=default_dir,
             warning_soft_root=WARNING_SOFT_ROOT,
             machine_names=list(self._machine_paths.keys()),
+            catalog=self.machine_catalog,
             lang=self.lang,
         )
         if dlg.exec_() == QDialog.Accepted and dlg.autofill_selected and dlg.extracted_codes:
+            self.reload_machines()
             if dlg.target_machine:
                 idx = self.machine_combo.findText(dlg.target_machine)
                 if idx >= 0:
