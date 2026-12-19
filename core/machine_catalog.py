@@ -262,6 +262,8 @@ _SKIP_TXT_DIRS = {
     "rebootchk",
     "factoryrelease",
     "commtalk",
+    "comtalk",
+    "source",
     "testsample",
     "datafile",
     "ctrlfile",
@@ -275,13 +277,21 @@ _SKIP_TXT_FILES = {
     "errors.txt",
     "readme.txt",
 }
+_SKIP_TXT_SUBSTRINGS = ("hướng dẫn", "huong dan", "trình tự", "trinh tu", "駆動方法")
 
 
 def _is_skipped_txt_dir(dir_name: str) -> bool:
     low = dir_name.strip().lower()
-    if low in _SKIP_TXT_DIRS or low.endswith(".old"):
+    if low in _SKIP_TXT_DIRS or low.endswith(".old") or "comtalk" in low or "commtalk" in low:
         return True
     return bool(_UNPACKED_FW_DIR_RE.match(dir_name.strip()))
+
+
+def _is_skipped_txt_file(file_name: str) -> bool:
+    low = file_name.strip().lower()
+    if low in _SKIP_TXT_FILES or low.startswith("readme"):
+        return True
+    return any(sub in low for sub in _SKIP_TXT_SUBSTRINGS)
 
 
 def discover_shipment_txt_files(machine_folder: str) -> List[str]:
@@ -293,7 +303,7 @@ def discover_shipment_txt_files(machine_folder: str) -> List[str]:
         for root, dirs, files in os.walk(machine_folder):
             dirs[:] = [d for d in sorted(dirs) if not _is_skipped_txt_dir(d)]
             for fname in sorted(files):
-                if fname.lower().endswith(".txt") and fname.lower() not in _SKIP_TXT_FILES:
+                if fname.lower().endswith(".txt") and not _is_skipped_txt_file(fname):
                     found.append(os.path.join(root, fname))
     except PermissionError:
         raise

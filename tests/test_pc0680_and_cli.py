@@ -272,3 +272,40 @@ def test_inbox_sorter_keeps_bootin_and_normal_and_unwraps_single_root(tmp_path):
     # Matching single top-level directory is unwrapped to prevent double nesting
     unwrapped = vault / "Polaris" / "DA_GIAI_NEN" / "SC0V_81SE.005.402" / "lang.bin"
     assert unwrapped.is_file() and unwrapped.read_bytes() == b"LANG"
+
+
+def test_inbox_sorter_protects_higher_and_txt_referenced_versions(tmp_path):
+    inbox = tmp_path / "inbox"
+    vault = tmp_path / "vault"
+    iris_zip_goc = vault / "Iris" / "ZIP_GOC"
+    inbox.mkdir()
+    iris_zip_goc.mkdir(parents=True)
+    cat = MachineCatalog(dict_excel_path="", cache_file=str(tmp_path / "mc4.json"))
+
+    # Case 1: Existing higher version (.706) must NOT be archived when importing older (.613)
+    _make_zip(iris_zip_goc / "S2XC_81XM.004.706.zip", {"v706.bin": b"706"})
+    _make_zip(inbox / "S2XC_81XM.004.613.zip", {"v613.bin": b"613"})
+    rep1 = sort_zip_files_into_vault(
+        [str(inbox / "S2XC_81XM.004.613.zip")],
+        str(vault),
+        catalog=cat,
+        target_machine_override="Iris",
+    )
+    assert rep1.archived_old == []
+    assert (iris_zip_goc / "S2XC_81XM.004.706.zip").is_file()
+    assert (iris_zip_goc / "S2XC_81XM.004.613.zip").is_file()
+
+    # Case 2: Existing older version (.613) referenced by an active .txt must NOT be archived when newer (.800) arrives
+    (vault / "Iris" / "shipment_ecn1.txt").write_text("S2XC_81XM.004.613\n", encoding="utf-8")
+    _make_zip(inbox / "S2XC_81XM.004.800.zip", {"v800.bin": b"800"})
+    rep2 = sort_zip_files_into_vault(
+        [str(inbox / "S2XC_81XM.004.800.zip")],
+        str(vault),
+        catalog=cat,
+        target_machine_override="Iris",
+    )
+    assert "Iris/S2XC_81XM.004.613.zip" in rep2.kept_referenced
+    assert "Iris/S2XC_81XM.004.706.zip" in rep2.archived_old
+    assert (iris_zip_goc / "S2XC_81XM.004.613.zip").is_file()
+    assert (iris_zip_goc / "S2XC_81XM.004.800.zip").is_file()
+    assert (vault / "Iris" / "OLD" / "S2XC_81XM.004.706.zip").is_file()

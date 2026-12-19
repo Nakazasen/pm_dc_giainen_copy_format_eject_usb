@@ -298,11 +298,14 @@ class MainWindow(QMainWindow):
         return super().nativeEvent(eventType, message)
 
     def is_usb_busy(self) -> bool:
-        """Return True while any USB Format/Copy/Verify/Eject worker thread is running."""
+        """Return True while any USB Format/Copy/Verify/Eject or background compare/search worker is running."""
         for view in (self.copy_view, self.check_view):
-            worker = getattr(view, "_worker", None) if view is not None else None
-            if worker is not None and worker.isRunning():
-                return True
+            if view is None:
+                continue
+            for attr in ("_worker", "_aux_worker"):
+                worker = getattr(view, attr, None)
+                if worker is not None and worker.isRunning():
+                    return True
         return False
 
     def _refresh_update_button_text(self) -> None:

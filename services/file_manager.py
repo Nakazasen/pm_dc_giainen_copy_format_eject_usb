@@ -8,14 +8,17 @@ import shutil
 import zipfile
 from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from core.config import LOG_DIR
 from core.logger import write_log
+from services.usb_manager import is_removable_drive
 
 SKIP_TOKENS = {"SKIP", "ES_SKIP.ON", "ES_SKIP"}
 IGNORED_SEARCH_DIRS = {"old"}
 USB_LOG_FALLBACK_DIR = r"D:\Log_USB"
+_UNPACKED_FW_DIR_RE = re.compile(r"^[Ss]?[A-Za-z0-9]{3,4}_[A-Za-z0-9]{4}\.")
 
 
 @dataclass
@@ -163,11 +166,68 @@ def _extract_zip_flattened(zip_path: str, staging_dir: str) -> Tuple[List[str], 
     return written, collisions
 
 
+def validate_safe_pc_output_dir(
+    dst_dir: str,
+    *,
+    src_dir: str = "",
+    vault_root: str = "",
+) -> str:
+    """Block removable USB drives, drive roots, profile roots, source dir, and vault root."""
+    raw = str(dst_dir or "").strip()
+    if not raw:
+        raise ValueError("Hãy chọn thư mục đích trên máy tính.")
+    dst_abs = os.path.abspath(raw)
+    if is_removable_drive(dst_abs):
+        drive = os.path.splitdrive(dst_abs)[0]
+        raise PermissionError(
+            f"Chế độ chỉ đọc USB: Không được phép ghi hoặc giải nén file vào ổ USB ({drive}). "
+            "Hãy chọn thư mục trên máy tính."
+        )
+    stripped = dst_abs.rstrip("\\/")
+    if re.fullmatch(r"[A-Za-z]:", stripped) or os.path.dirname(dst_abs) == dst_abs:
+        raise PermissionError(f"Không được chọn gốc ổ đĩa ({dst_abs}) làm thư mục đích. Hãy chọn một thư mục con.")
+
+    home = Path.home()
+    blocked_exact = {
+        str(home),
+        str(home / "Desktop"),
+        str(home / "Documents"),
+        str(home / "Downloads"),
+    }
+    for env_key in ("WINDIR", "SYSTEMROOT"):
+        env_val = os.environ.get(env_key, "").strip()
+        if env_val:
+            blocked_exact.add(env_val)
+    dst_norm = os.path.normcase(stripped)
+    for b in blocked_exact:
+        if dst_norm == os.path.normcase(os.path.abspath(b).rstrip("\\/")):
+            raise PermissionError(
+                f"Không được chọn trực tiếp thư mục hệ thống hoặc cá nhân ({dst_abs}). "
+                "Hãy tạo hoặc chọn một thư mục con riêng."
+            )
+
+    if src_dir:
+        src_norm = os.path.normcase(os.path.abspath(src_dir).rstrip("\\/"))
+        if dst_norm == src_norm:
+            raise PermissionError("Thư mục đích không được trùng với thư mục nguồn.")
+
+    if vault_root:
+        vault_abs = os.path.abspath(vault_root)
+        try:
+            if os.path.normcase(os.path.commonpath([dst_abs, vault_abs])) == os.path.normcase(vault_abs):
+                raise PermissionError("Không được chọn thư mục đích nằm trong kho phần mềm (WARNING) SOFT.")
+        except ValueError:
+            pass
+    return dst_abs
+
+
 def extract_all_zip(
     zip_folder: str,
     archive_subdir: str = "ZIP_GOC",
 ) -> Tuple[bool, Optional[str], List[str]]:
     """Extract all .zip files in zip_folder, keeping originals inside archive_subdir."""
+    if is_removable_drive(zip_folder):
+        raise PermissionError("Không giải nén trực tiếp trên ổ USB. Hãy giải nén trên máy tính hoặc kho phần mềm.")
     if not os.path.isdir(zip_folder):
         return False, None, []
 
@@ -183,17 +243,10 @@ def extract_all_zip(
     for zip_path in zip_files:
         folder_name = os.path.splitext(os.path.basename(zip_path))[0]
         target_folder = os.path.join(zip_folder, folder_name)
-        with zipfile.ZipFile(zip_path, "r") as zf:
-            has_root = any("/" in n.replace("\\", "/") for n in zf.namelist())
-        if has_root:
-            safe_extract_zip(zip_path, zip_folder)
-            with zipfile.ZipFile(zip_path, "r") as zf:
-                first_entry = zf.namelist()[0].replace("\\", "/")
-                root_name = first_entry.split("/", 1)[0]
-                extracted_folders.append(root_name or folder_name)
-        else:
-            safe_extract_zip(zip_path, target_folder)
-            extracted_folders.append(folder_name)
+        if os.path.isdir(target_folder):
+            shutil.rmtree(target_folder, ignore_errors=True)
+        extract_zip_unwrap_single_root(zip_path, target_folder)
+        extracted_folders.append(folder_name)
 
     archive_dir = os.path.join(zip_folder, archive_subdir)
     os.makedirs(archive_dir, exist_ok=True)
@@ -268,6 +321,13 @@ def build_source_index(source_root: str) -> SourceIndex:
 
             if is_dir:
                 if is_ignored_search_dir(entry.name):
+                    continue
+                if _UNPACKED_FW_DIR_RE.match(entry.name):
+                    try:
+                        mtime = entry.stat(follow_symlinks=False).st_mtime
+                    except OSError:
+                        mtime = 0.0
+                    index.folders.append((entry.name, entry.path, mtime))
                     continue
                 if not name_lower.endswith(".zip") and name_lower not in {"zip_goc", "da_giai_nen"}:
                     try:
@@ -374,12 +434,15 @@ def resolve_and_stage_packages(
     *,
     prefer_zip: bool = True,
     require_zip: bool = False,
+    clean_destination: bool = True,
 ) -> StageResult:
     """Resolve software codes using a single os.scandir pass and stage flattened files."""
     if not os.path.isdir(source_root):
         raise FileNotFoundError(f"Không tìm thấy thư mục nguồn: {source_root}")
 
-    if os.path.isdir(staging_dir):
+    stage_abs = os.path.abspath(staging_dir)
+    is_drive_root = os.path.dirname(stage_abs) == stage_abs
+    if clean_destination and os.path.isdir(staging_dir) and not is_removable_drive(stage_abs) and not is_drive_root:
         shutil.rmtree(staging_dir, ignore_errors=True)
     os.makedirs(staging_dir, exist_ok=True)
 

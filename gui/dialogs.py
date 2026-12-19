@@ -291,6 +291,12 @@ class ZipExtractDialog(QDialog):
         m_row.addWidget(self.machine_override_combo, 1)
         v_lay.addLayout(m_row)
 
+        self.chk_archive_old = QCheckBox(
+            "Tự cất bản cũ hơn cùng mã sang OLD (giữ lại nếu còn file .txt đang dùng)"
+        )
+        self.chk_archive_old.setChecked(True)
+        v_lay.addWidget(self.chk_archive_old)
+
         self.chk_delete_src = QCheckBox("Xóa file .zip ở thư mục tải về sau khi đã cất vào kho")
         self.chk_delete_src.setChecked(False)
         v_lay.addWidget(self.chk_delete_src)
@@ -405,6 +411,7 @@ class ZipExtractDialog(QDialog):
                 vault_root,
                 target_machine_override=override,
                 delete_source=self.chk_delete_src.isChecked(),
+                archive_superseded=self.chk_archive_old.isChecked(),
             )
         except Exception as exc:
             QMessageBox.critical(self, tr(self.lang, "msg_error"), str(exc))
@@ -418,6 +425,10 @@ class ZipExtractDialog(QDialog):
             self.target_machine = machines[0] if len(machines) == 1 else ""
         if rep.archived_old:
             lines.append(f"Đã cất {len(rep.archived_old)} bản cũ vào OLD.")
+        if rep.kept_referenced:
+            lines.append(
+                f"Giữ lại {len(rep.kept_referenced)} bản vẫn đang dùng trong file .txt hướng xuất."
+            )
         if rep.unclassified:
             lines.append(
                 f"Chưa nhận diện được loại máy ({len(rep.unclassified)} file): "

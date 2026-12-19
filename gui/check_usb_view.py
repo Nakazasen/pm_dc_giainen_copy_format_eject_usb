@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+from datetime import datetime
 from typing import List, Optional
 
 from PyQt5.QtCore import Qt
@@ -35,7 +36,12 @@ from core.i18n import tr
 from core.machine_catalog import discover_shipment_txt_files, list_machine_folders
 from core.worker import TaskWorker
 from gui.dialogs import ResultBadgeDialog
-from services.file_manager import parse_software_list_text, read_software_list_file, resolve_and_stage_packages
+from services.file_manager import (
+    parse_software_list_text,
+    read_software_list_file,
+    resolve_and_stage_packages,
+    validate_safe_pc_output_dir,
+)
 from services.file_search import find_files_by_name
 from services.folder_compare import CompareReport, compare_folders_once
 from services.history_store import HistoryEntry, HistoryStore
@@ -59,6 +65,7 @@ class CheckUsbView(QWidget):
         self.history_store = history_store
         self.lang = lang
         self._worker: Optional[TaskWorker] = None
+        self._aux_worker: Optional[TaskWorker] = None
         self._connected_drives: List[USBDriveInfo] = []
 
         self._build_ui()
@@ -203,9 +210,14 @@ class CheckUsbView(QWidget):
         r2.addWidget(b2)
         pg.addLayout(r2)
 
+        r3 = QHBoxLayout()
         self.prep_list_edit = QLineEdit()
         self.prep_list_edit.setPlaceholderText("SC4N_S000.D01.004, ES_SKIP.ON")
-        pg.addWidget(self.prep_list_edit)
+        self.prep_load_txt_btn = QPushButton()
+        self.prep_load_txt_btn.clicked.connect(self._load_prep_txt_file)
+        r3.addWidget(self.prep_list_edit, 1)
+        r3.addWidget(self.prep_load_txt_btn)
+        pg.addLayout(r3)
         self.prep_run_btn = QPushButton()
         self.prep_run_btn.clicked.connect(self._run_flatten_prep)
         pg.addWidget(self.prep_run_btn, 0, Qt.AlignRight)
@@ -321,6 +333,7 @@ class CheckUsbView(QWidget):
         self.prep_group.setTitle(tr(self.lang, "group_prep_master"))
         self.lbl_src_zip.setText(tr(self.lang, "lbl_src_zip"))
         self.lbl_dst_master.setText(tr(self.lang, "lbl_dst_master"))
+        self.prep_load_txt_btn.setText(tr(self.lang, "btn_load_txt"))
         self.prep_run_btn.setText(tr(self.lang, "btn_copy_flatten"))
         self.cmp_group.setTitle(tr(self.lang, "group_compare_2"))
         self.lbl_f1.setText(tr(self.lang, "lbl_folder_1"))
@@ -554,7 +567,18 @@ class CheckUsbView(QWidget):
             lang=self.lang,
         ).exec_()
 
+    def _load_prep_txt_file(self) -> None:
+        fp, _ = QFileDialog.getOpenFileName(self, tr(self.lang, "btn_load_txt"), "", "Text files (*.txt);;All files (*.*)")
+        if fp:
+            try:
+                codes = read_software_list_file(fp)
+                self.prep_list_edit.setText(", ".join(codes))
+            except Exception as exc:
+                QMessageBox.critical(self, tr(self.lang, "msg_error"), str(exc))
+
     def _run_flatten_prep(self) -> None:
+        if self._aux_worker is not None and self._aux_worker.isRunning():
+            return
         src = self.prep_src_edit.text().strip()
         dst = self.prep_dst_edit.text().strip()
         codes = parse_software_list_text(self.prep_list_edit.text())
@@ -562,8 +586,34 @@ class CheckUsbView(QWidget):
             QMessageBox.warning(self, tr(self.lang, "msg_warn"), "Nhập đủ thư mục nguồn, thư mục đích và danh sách phần mềm.")
             return
         try:
-            stage = resolve_and_stage_packages(src, codes, dst, prefer_zip=True, require_zip=False)
-            msg = f"Đã giải nén phẳng {len(stage.staged_files)} file vào:\n{dst}"
+            dst_abs = validate_safe_pc_output_dir(dst, src_dir=src, vault_root=WARNING_SOFT_ROOT)
+        except (PermissionError, ValueError) as exc:
+            QMessageBox.warning(self, tr(self.lang, "msg_warn"), str(exc))
+            return
+
+        if os.path.isdir(dst_abs) and os.listdir(dst_abs):
+            actual_dst = os.path.join(dst_abs, f"Soft_giai_nen_{datetime.now().strftime('%Y%m%d_%H%M%S')}")
+        else:
+            actual_dst = dst_abs
+
+        self.prep_run_btn.setEnabled(False)
+        self.status_label.setText("Đang giải nén file ra thư mục trên máy tính...")
+
+        def _job():
+            return resolve_and_stage_packages(
+                src,
+                codes,
+                actual_dst,
+                prefer_zip=True,
+                require_zip=False,
+                clean_destination=False,
+            )
+
+        def _on_ok(stage) -> None:
+            self.prep_run_btn.setEnabled(True)
+            self.status_label.setText("")
+            self.f2_edit.setText(actual_dst)
+            msg = f"Đã giải nén {len(stage.staged_files)} file vào:\n{actual_dst}"
             if stage.folder_fallback_items:
                 msg += (
                     "\n\nLưu ý (lấy từ thư mục giải nén sẵn do không có file .zip gốc): "
@@ -574,17 +624,34 @@ class CheckUsbView(QWidget):
             if stage.collision_warnings:
                 msg += "\n\nCảnh báo trùng tên:\n" + "\n".join(stage.collision_warnings)
             QMessageBox.information(self, tr(self.lang, "msg_info"), msg)
-        except Exception as exc:
-            QMessageBox.critical(self, tr(self.lang, "msg_error"), str(exc))
+
+        def _on_err(err: str) -> None:
+            self.prep_run_btn.setEnabled(True)
+            self.status_label.setText("")
+            QMessageBox.critical(self, tr(self.lang, "msg_error"), err)
+
+        self._aux_worker = TaskWorker(_job)
+        self._aux_worker.finished_ok.connect(_on_ok)
+        self._aux_worker.failed.connect(_on_err)
+        self._aux_worker.start()
 
     def _run_folder_compare(self) -> None:
+        if self._aux_worker is not None and self._aux_worker.isRunning():
+            return
         f1 = self.f1_edit.text().strip()
         f2 = self.f2_edit.text().strip()
         if not os.path.isdir(f1) or not os.path.isdir(f2):
             QMessageBox.warning(self, tr(self.lang, "msg_warn"), "Hãy chọn 2 thư mục hợp lệ.")
             return
-        try:
-            rep: CompareReport = compare_folders_once(f1, f2, check_hash=self.cmp_hash_chk.isChecked())
+        check_hash = self.cmp_hash_chk.isChecked()
+        self.cmp_btn.setEnabled(False)
+        self.cmp_result_box.setPlainText("Đang đọc và so sánh 2 thư mục, vui lòng chờ...")
+
+        def _job() -> CompareReport:
+            return compare_folders_once(f1, f2, check_hash=check_hash)
+
+        def _on_ok(rep: CompareReport) -> None:
+            self.cmp_btn.setEnabled(True)
             self.cmp_result_box.setPlainText(rep.summary_text)
             ResultBadgeDialog(
                 self,
@@ -594,24 +661,46 @@ class CheckUsbView(QWidget):
                 details=rep.summary_text,
                 lang=self.lang,
             ).exec_()
-        except Exception as exc:
-            QMessageBox.critical(self, tr(self.lang, "msg_error"), str(exc))
+
+        def _on_err(err: str) -> None:
+            self.cmp_btn.setEnabled(True)
+            self.cmp_result_box.setPlainText(f"Lỗi so sánh: {err}")
+            QMessageBox.critical(self, tr(self.lang, "msg_error"), err)
+
+        self._aux_worker = TaskWorker(_job)
+        self._aux_worker.finished_ok.connect(_on_ok)
+        self._aux_worker.failed.connect(_on_err)
+        self._aux_worker.start()
 
     def _run_search(self) -> None:
+        if self._aux_worker is not None and self._aux_worker.isRunning():
+            return
         root = self.find_root_edit.text().strip()
         pattern = self.find_pattern_edit.text().strip()
         if not os.path.isdir(root) or not pattern:
             QMessageBox.warning(self, tr(self.lang, "msg_warn"), "Hãy nhập thư mục và mẫu tên file cần tìm.")
             return
-        try:
-            matches = find_files_by_name(root, pattern)
-        except Exception as exc:
-            QMessageBox.critical(self, tr(self.lang, "msg_error"), str(exc))
-            return
-        self.search_table.setRowCount(len(matches))
-        for r, (full_path, _) in enumerate(matches):
-            self.search_table.setItem(r, 0, QTableWidgetItem(os.path.basename(full_path)))
-            self.search_table.setItem(r, 1, QTableWidgetItem(full_path))
+        self.find_btn.setEnabled(False)
+        self.search_table.setRowCount(0)
+
+        def _job():
+            return find_files_by_name(root, pattern)
+
+        def _on_ok(matches) -> None:
+            self.find_btn.setEnabled(True)
+            self.search_table.setRowCount(len(matches))
+            for r, (full_path, _) in enumerate(matches):
+                self.search_table.setItem(r, 0, QTableWidgetItem(os.path.basename(full_path)))
+                self.search_table.setItem(r, 1, QTableWidgetItem(full_path))
+
+        def _on_err(err: str) -> None:
+            self.find_btn.setEnabled(True)
+            QMessageBox.critical(self, tr(self.lang, "msg_error"), err)
+
+        self._aux_worker = TaskWorker(_job)
+        self._aux_worker.finished_ok.connect(_on_ok)
+        self._aux_worker.failed.connect(_on_err)
+        self._aux_worker.start()
 
     def _selected_search_path(self) -> str:
         row = self.search_table.currentRow()

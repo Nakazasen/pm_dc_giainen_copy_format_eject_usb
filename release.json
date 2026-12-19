@@ -1,10 +1,10 @@
 {
   "name": "USBSoftManager",
-  "version": "7.0.6",
+  "version": "7.0.7",
   "channel": "stable",
   "policy": "HASH_ONLY_LAN",
   "database_schema": 1,
   "min_app_version": "7.0.0",
   "min_launcher_version": "1.0.0",
-  "notes": "Phiên bản 7.0.6: Tự động tích chọn lại USB mới cắm vào ngay cả khi người làm vừa rút trống toàn bộ Hub sau lượt có ổ lỗi (NG), giúp bấm Chép lại riêng USB lỗi chạy ngay không cần tích tay."
+  "notes": "Phiên bản 7.0.7: (1) Khóa cứng không cho giải nén nhầm ra ổ USB hoặc xóa nhầm thư mục có sẵn ở Tab 2 màn hình Kiểm tra, đồng thời thêm nút Nạp file .txt cho Tab 2; (2) Giữ lại các phiên bản phần mềm vẫn đang có trong file .txt hướng xuất hoặc có số phiên bản cao hơn khi nhập .zip mới vào kho; (3) Không quét nhầm file .zip dữ liệu con bên trong thư mục đã giải nén (như dòng máy Iris) và đồng bộ cách giải nén trực tiếp; (4) Chạy ngầm tác vụ so sánh thư mục và tìm file để cửa sổ không bị đơ khi đọc qua mạng nội bộ."
 }

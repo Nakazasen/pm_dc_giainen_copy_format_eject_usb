@@ -11,6 +11,8 @@ from typing import Dict, List, Optional, Sequence
 
 from core.machine_catalog import MachineCatalog, discover_shipment_txt_files
 from services.file_manager import (
+    SKIP_TOKENS,
+    _compile_term_matchers,
     build_source_index,
     extract_zip_unwrap_single_root,
     find_zip_in_index,
@@ -24,6 +26,7 @@ class SortReport:
 
     sorted_items: List[Dict[str, str]] = field(default_factory=list)
     archived_old: List[str] = field(default_factory=list)
+    kept_referenced: List[str] = field(default_factory=list)
     unclassified: List[str] = field(default_factory=list)
     corrupt_zips: List[str] = field(default_factory=list)
 
@@ -44,6 +47,66 @@ def _package_family_key(filename: str) -> str:
     return stem
 
 
+_STD_FW_VER_RE = re.compile(r"^[A-Z0-9]+_[A-Z0-9]+\.([A-Z0-9.]+?)(?:_[A-Z0-9_]+)?$")
+
+
+def _firmware_version_key(filename: str) -> Optional[tuple]:
+    """Parse version segments like '005.406' or 'D01.004' into comparable tuples."""
+    stem = os.path.splitext(os.path.basename(filename))[0].strip().upper()
+    m = _STD_FW_VER_RE.fullmatch(stem)
+    if not m:
+        return None
+    segs = []
+    for part in m.group(1).split("."):
+        tokens = tuple(
+            (0, int(tok)) if tok.isdigit() else (1, tok)
+            for tok in re.findall(r"[A-Z]+|\d+", part)
+        )
+        segs.append(tokens)
+    return tuple(segs)
+
+
+def _collect_machine_txt_codes(machine_dir: str) -> List[str]:
+    """Collect unique non-SKIP software codes referenced by active shipment .txt files."""
+    codes: List[str] = []
+    seen: set[str] = set()
+    try:
+        txt_files = discover_shipment_txt_files(machine_dir)
+    except OSError:
+        return codes
+    for txt_fp in txt_files:
+        try:
+            items = read_software_list_file(txt_fp)
+        except Exception:
+            continue
+        for item in items:
+            clean = item.strip()
+            if not clean or clean.upper() in SKIP_TOKENS:
+                continue
+            low = clean.lower()
+            if low not in seen:
+                seen.add(low)
+                codes.append(clean)
+    return codes
+
+
+def _is_still_needed_by_shipment_txt(
+    existing_stem: str,
+    new_stem: str,
+    active_codes: Sequence[str],
+) -> bool:
+    """Return True if any active .txt code matches existing_stem but not new_stem."""
+    for code in active_codes:
+        matchers = _compile_term_matchers(code)
+        if not matchers:
+            continue
+        matches_old = any(pat.fullmatch(existing_stem) for pat in matchers)
+        matches_new = any(pat.fullmatch(new_stem) for pat in matchers)
+        if matches_old and not matches_new:
+            return True
+    return False
+
+
 def verify_zip_integrity(zip_path: str) -> bool:
     """Return True if ZIP archive opens cleanly and passes CRC testzip()."""
     try:
@@ -60,12 +123,15 @@ def sort_zip_files_into_vault(
     catalog: Optional[MachineCatalog] = None,
     target_machine_override: Optional[str] = None,
     delete_source: bool = False,
+    archive_superseded: bool = True,
 ) -> SortReport:
     """Classify selected .zip archives and copy/extract into <vault>/<Machine>/{ZIP_GOC,DA_GIAI_NEN}."""
     cat = catalog or MachineCatalog()
     report = SortReport()
     override = str(target_machine_override or "").strip()
     extracted_by_machine: Dict[str, List[str]] = {}
+    batch_names_lower = {os.path.basename(str(p)).lower() for p in zip_paths if p}
+    txt_codes_by_machine: Dict[str, List[str]] = {}
 
     for raw_path in zip_paths:
         src_zip = str(raw_path or "").strip()
@@ -88,19 +154,39 @@ def sort_zip_files_into_vault(
         os.makedirs(zip_goc_dir, exist_ok=True)
         os.makedirs(extracted_root, exist_ok=True)
 
-        # Archive superseded versions of the same package family inside ZIP_GOC -> OLD
-        fam_key = _package_family_key(name)
-        for existing in sorted(os.listdir(zip_goc_dir)):
-            if not existing.lower().endswith(".zip") or existing.lower() == name.lower():
-                continue
-            if _package_family_key(existing) == fam_key:
+        # Archive strictly superseded versions only if higher version arrived and no .txt references old one
+        if archive_superseded:
+            fam_key = _package_family_key(name)
+            new_ver = _firmware_version_key(name)
+            new_stem = os.path.splitext(name)[0]
+            active_codes = txt_codes_by_machine.setdefault(
+                machine_folder, _collect_machine_txt_codes(dest_machine_dir)
+            )
+            for existing in sorted(os.listdir(zip_goc_dir)):
+                if (
+                    not existing.lower().endswith(".zip")
+                    or existing.lower() == name.lower()
+                    or existing.lower() in batch_names_lower
+                ):
+                    continue
+                if _package_family_key(existing) != fam_key:
+                    continue
+                old_ver = _firmware_version_key(existing)
+                if new_ver is not None and old_ver is not None and not (new_ver > old_ver):
+                    continue
+                existing_stem = os.path.splitext(existing)[0]
+                if _is_still_needed_by_shipment_txt(existing_stem, new_stem, active_codes):
+                    tag = f"{machine_folder}/{existing}"
+                    if tag not in report.kept_referenced:
+                        report.kept_referenced.append(tag)
+                    continue
                 os.makedirs(old_dir, exist_ok=True)
                 old_src = os.path.join(zip_goc_dir, existing)
                 old_dst = os.path.join(old_dir, existing)
                 if os.path.exists(old_dst):
                     os.remove(old_dst)
                 shutil.move(old_src, old_dst)
-                old_extracted = os.path.join(extracted_root, os.path.splitext(existing)[0])
+                old_extracted = os.path.join(extracted_root, existing_stem)
                 if os.path.isdir(old_extracted):
                     shutil.rmtree(old_extracted, ignore_errors=True)
                 report.archived_old.append(f"{machine_folder}/{existing}")

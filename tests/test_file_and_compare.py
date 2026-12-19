@@ -6,11 +6,14 @@ import zipfile
 
 import pytest
 
+from services import file_manager
 from services.file_manager import (
+    build_source_index,
     extract_all_zip,
     parse_software_list_text,
     resolve_and_stage_packages,
     safe_extract_zip,
+    validate_safe_pc_output_dir,
 )
 from services.file_search import find_files_by_name
 from services.folder_compare import compare_folders_once
@@ -148,3 +151,67 @@ def test_dot_old_dir_ignored_and_folder_fallback_tracked(tmp_path):
     assert stage.missing_items == ["SC4N_9999.001.001"]
     assert stage.folder_fallback_items == ["SC4N_S000.D01.004"]
     assert "fw.bin" in stage.staged_files
+
+
+def test_validate_safe_pc_output_dir_and_non_destructive_stage(tmp_path, monkeypatch):
+    src_dir = tmp_path / "src"
+    vault_dir = tmp_path / "vault"
+    out_dir = tmp_path / "out_ref"
+    src_dir.mkdir()
+    vault_dir.mkdir()
+    out_dir.mkdir()
+
+    monkeypatch.setattr(
+        file_manager,
+        "is_removable_drive",
+        lambda p: str(p).upper().startswith("E:"),
+    )
+    with pytest.raises(PermissionError, match="USB"):
+        validate_safe_pc_output_dir(r"E:\check_out", src_dir=str(src_dir), vault_root=str(vault_dir))
+    with pytest.raises(PermissionError):
+        validate_safe_pc_output_dir("D:\\", src_dir=str(src_dir), vault_root=str(vault_dir))
+    with pytest.raises(PermissionError):
+        validate_safe_pc_output_dir(str(src_dir), src_dir=str(src_dir), vault_root=str(vault_dir))
+    with pytest.raises(PermissionError):
+        validate_safe_pc_output_dir(str(vault_dir / "Polaris"), src_dir=str(src_dir), vault_root=str(vault_dir))
+
+    assert validate_safe_pc_output_dir(str(out_dir), src_dir=str(src_dir), vault_root=str(vault_dir)) == str(out_dir)
+
+    keep_file = out_dir / "keep_me.txt"
+    keep_file.write_text("KEEP", encoding="utf-8")
+    _make_zip(src_dir / "SC4N_S000.D01.004.zip", {"fw.bin": b"DATA"})
+    stage = resolve_and_stage_packages(
+        str(src_dir),
+        ["SC4N_S000.D01.004"],
+        str(out_dir),
+        clean_destination=False,
+    )
+    assert keep_file.is_file() and keep_file.read_text(encoding="utf-8") == "KEEP"
+    assert (out_dir / "fw.bin").read_bytes() == b"DATA"
+    assert "fw.bin" in stage.staged_files
+
+
+def test_source_index_skips_nested_subzips_and_mode2_extract_unwraps(tmp_path):
+    vault = tmp_path / "vault"
+    unpacked = vault / "S2XC_81XM.004.401"
+    unpacked.mkdir(parents=True)
+    _make_zip(unpacked / "optlangimage.zip", {"lang.dat": b"SUB"})
+    (unpacked / "main.bin").write_bytes(b"MAIN")
+
+    idx = build_source_index(str(vault))
+    assert not any("optlangimage" in stem.lower() for stem, *_ in idx.zips)
+    assert any(dname == "S2XC_81XM.004.401" for dname, *_ in idx.folders)
+
+    # Mixed root-file + subfolder ZIP must extract cleanly inside <stem>/ without spilling loose files
+    mixed_dir = tmp_path / "mixed"
+    mixed_dir.mkdir()
+    _make_zip(
+        mixed_dir / "SC0V_MIX.001.001.zip",
+        {"root.bin": b"R", "sub/child.bin": b"C"},
+    )
+    has_zip, _, folders = extract_all_zip(str(mixed_dir), archive_subdir="ZIP_GOC")
+    assert has_zip is True
+    assert folders == ["SC0V_MIX.001.001"]
+    assert not (mixed_dir / "root.bin").exists()
+    assert (mixed_dir / "SC0V_MIX.001.001" / "root.bin").read_bytes() == b"R"
+    assert (mixed_dir / "SC0V_MIX.001.001" / "sub" / "child.bin").read_bytes() == b"C"
