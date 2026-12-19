@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hướng dẫn sử dụng - USB Software Manager v7.0.2 (VI / ZH / EN / JA)</title>
+<title>Hướng dẫn sử dụng - USB Software Manager v7.0.3 (VI / ZH / EN / JA)</title>
 <style>
   :root {
     --primary: #0078D4;
@@ -182,6 +182,19 @@
   }
   .mock-step.active { background: #0078D4; color: #fff; }
   .mock-step.done { background: #DCFCE7; color: #166534; }
+  .mock-office-tabs {
+    display: none; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid #CBD5E1;
+    margin-bottom: 8px; padding-bottom: 0;
+  }
+  .mock-otab {
+    padding: 5px 10px; font-size: 11px; font-weight: 600; color: #475569;
+    background: #E2E8F0; border: 1px solid #CBD5E1; border-bottom: none;
+    border-radius: 5px 5px 0 0; margin-bottom: -2px;
+  }
+  .mock-otab.active {
+    background: #FFFFFF; color: #0F766E; border-color: #0F766E;
+    border-bottom: 2px solid #FFFFFF; font-weight: 700;
+  }
   .mock-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
   .mock-panel {
     background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 6px; padding: 9px;
@@ -266,7 +279,7 @@
 <header class="top-nav">
   <div class="brand">
     <span class="brand-badge">USB SOFT</span>
-    <span>Hướng dẫn sử dụng USB Software Manager v7.0.2</span>
+    <span>Hướng dẫn sử dụng USB Software Manager v7.0.3</span>
   </div>
   <div class="nav-controls">
     <div class="pill-group" id="roleFilter">
@@ -290,19 +303,19 @@
     <nav class="side-nav" id="sideNav">
       <input type="text" class="toc-filter" id="tocSearch" placeholder="Tìm nhanh mục hướng dẫn..." oninput="filterToc()">
       <ul id="tocList">
-        <li><a href="#sim-section">Mô phỏng từng bước (giống video)</a></li>
-        <li><a href="#vi-philosophy">1. Tư tưởng thiết kế</a></li>
-        <li><a href="#vi-sop-tech">2. Quy trình Kỹ thuật</a></li>
-        <li class="sub"><a href="#vi-sop-zip">2.1 Nhập &amp; Giải nén ZIP mới</a></li>
-        <li class="sub"><a href="#vi-sop-copy">2.2 Format, Copy &amp; Kiểm tra USB</a></li>
-        <li class="sub"><a href="#vi-sop-urgent">2.3 Chép lại USB lỗi &amp; Kiểm tra gấp</a></li>
-        <li><a href="#vi-sop-office">3. Quy trình Quản lý KTCT</a></li>
-        <li><a href="#vi-buttons">4. Giải nghĩa từng nút bấm</a></li>
-        <li class="sub"><a href="#vi-btn-header">Thanh đầu cửa sổ</a></li>
+        <li><a href="#sim-section">Xem minh họa từng bước</a></li>
+        <li><a href="#vi-roles">1. Mở phần mềm lên ai thấy màn hình nào?</a></li>
+        <li><a href="#vi-sop-tech">2. Cách làm của nhóm Kỹ thuật</a></li>
+        <li class="sub"><a href="#vi-sop-zip">2.1 Đưa file .zip vừa tải từ Box vào kho</a></li>
+        <li class="sub"><a href="#vi-sop-copy">2.2 Chép phần mềm vào dàn USB qua Hub</a></li>
+        <li class="sub"><a href="#vi-sop-urgent">2.3 Khi có 1 ổ USB bị lỗi hoặc cần phát gấp ngoài giờ</a></li>
+        <li><a href="#vi-sop-office">3. Cách làm của nhóm Quản lý KTCT (Văn phòng)</a></li>
+        <li><a href="#vi-buttons">4. Ý nghĩa từng nút và màu thông báo</a></li>
+        <li class="sub"><a href="#vi-btn-header">Thanh trên cùng</a></li>
         <li class="sub"><a href="#vi-btn-tech">Màn hình Copy USB</a></li>
-        <li class="sub"><a href="#vi-btn-office">Màn hình Kiểm tra / So sánh</a></li>
-        <li><a href="#vi-faq">5. Câu hỏi thường gặp (FAQ)</a></li>
-        <li><a href="#vi-update">6. Tự cập nhật &amp; cấu trúc kho</a></li>
+        <li class="sub"><a href="#vi-btn-office">Màn hình Kiểm tra USB</a></li>
+        <li><a href="#vi-faq">5. Các câu hỏi hay gặp khi làm thực tế</a></li>
+        <li><a href="#vi-update">6. Cập nhật phần mềm và cách cất file trên kho</a></li>
       </ul>
     </nav>
 
@@ -311,10 +324,10 @@
       <section id="sim-section">
         <div class="sim-box">
           <div class="sim-header">
-            <div class="sim-title">Mô phỏng thao tác từng bước (chạy tự động như video hướng dẫn)</div>
+            <div class="sim-title">Xem minh họa từng bước (bấm Phát tự động để chạy như video)</div>
             <div class="sim-scenarios">
               <button class="sim-tab active" data-sc="0" onclick="selectScenario(0)">1. Kỹ thuật: Nhập ZIP &amp; Copy USB</button>
-              <button class="sim-tab" data-sc="1" onclick="selectScenario(1)">2. Quản lý KTCT: Kiểm tra độc lập</button>
+              <button class="sim-tab" data-sc="1" onclick="selectScenario(1)">2. Quản lý KTCT: Kiểm tra USB (Chỉ đọc)</button>
               <button class="sim-tab" data-sc="2" onclick="selectScenario(2)">3. Xử lý lỗi &amp; Kiểm tra gấp</button>
             </div>
           </div>
@@ -326,7 +339,7 @@
             </svg>
 
             <div class="mock-win-bar">
-              <span><b>VN990002</b> | KTCT Cơ 2 <span id="mockRoleTag">[Kỹ thuật]</span></span>
+              <span id="mockUserLine"><b>VN990002</b> | KTCT Cơ 2 [Kỹ thuật]</span>
               <span style="display:flex;gap:4px;flex-wrap:wrap;">
                 <span class="mock-btn" id="mBtnSync">Đồng bộ nhân sự</span>
                 <span class="mock-btn" id="mBtnHist">Lịch sử kiểm tra</span>
@@ -336,7 +349,13 @@
             </div>
 
             <div class="mock-banner" id="mBanner">
-              Bước 1: Chọn loại máy và danh sách phần mềm -> Bước 2: Cắm USB -> Bước 3: Bấm nút xanh bên dưới
+              Bước 1: Chọn loại máy và danh sách phần mềm -&gt; Bước 2: Cắm USB -&gt; Bước 3: Bấm nút xanh bên dưới
+            </div>
+
+            <div class="mock-office-tabs" id="mOfficeTabs">
+              <span class="mock-otab active" id="mOTab1">Kiểm tra USB từ file .zip gốc</span>
+              <span class="mock-otab" id="mOTab2">So sánh 2 thư mục &amp; Giải nén ra máy tính</span>
+              <span class="mock-otab" id="mOTab3">Tìm kiếm file nhanh</span>
             </div>
 
             <div class="mock-steps" id="mSteps">
@@ -364,8 +383,8 @@
                 <div class="mock-usb"><span>[x] F:\ (USB 16GB)</span><b id="mUsb2">Sẵn sàng</b></div>
                 <div class="mock-usb"><span>[x] G:\ (USB 16GB)</span><b id="mUsb3">Sẵn sàng</b></div>
                 <div style="margin-top:8px;font-size:11px;color:#334155;" id="mOpts">
-                  [x] Tự ngắt kết nối USB an toàn khi đạt OK<br>
-                  [x] Đối chiếu mã băm SHA-256 từng file
+                  [x] Tự ngắt kết nối USB an toàn khi kiểm tra đạt OK<br>
+                  [x] Kiểm tra kỹ nội dung từng file (tránh file lỗi khi chép)
                 </div>
               </div>
             </div>
@@ -399,180 +418,161 @@
 
       <!-- ==================== VIETNAMESE ==================== -->
       <section class="lang-section active" id="lang-vi" data-lang="vi">
-        <h1>Sổ tay hướng dẫn sử dụng USB Software Manager v7.0.2</h1>
-        <p>Tài liệu này giải thích rõ <strong>tư tưởng thiết kế</strong>, <strong>cách làm từng bước</strong> và <strong>ý nghĩa từng nút bấm</strong> của phần mềm hợp nhất giữa công cụ <code>CopySoftUSB v6.5</code> (Kỹ thuật) và <code>CompareSoft v1.5</code> (Quản lý KTCT). Bạn có thể mở lại tài liệu này bất cứ lúc nào ngay trong phần mềm bằng nút <strong>Hướng dẫn (F1)</strong> hoặc phím <strong>F1</strong>.</p>
+        <h1>Hướng dẫn sử dụng USB Software Manager v7.0.3</h1>
+        <p>Phần mềm này gộp 2 công cụ cũ <code>CopySoftUSB v6.5</code> (bên Kỹ thuật dùng để chép phần mềm) và <code>CompareSoft v1.5</code> (bên Quản lý KTCT dùng để kiểm tra lại) vào chung 1 chỗ. Khi bạn mở phần mềm lên, máy tự xem tài khoản Windows của bạn thuộc nhóm nào rồi mở đúng màn hình của nhóm đó. Lúc nào quên thao tác, cứ bấm phím <strong>F1</strong> hoặc nút <strong>Hướng dẫn (F1)</strong> ở góc trên bên phải là trang này mở lại ngay.</p>
 
-        <h2 id="vi-philosophy">1. Tư tưởng thiết kế: Vì sao bản v7.0 làm khác bản cũ?</h2>
+        <h2 id="vi-roles">1. Mở phần mềm lên ai thấy màn hình nào?</h2>
         <div class="grid-2">
           <div class="card">
-            <h4>Hợp thể nhưng tách đúng vai trò</h4>
-            <p>Hai phần mềm cũ vốn sinh ra để kiểm tra chéo cho nhau. Bản mới tự đối chiếu tài khoản Windows với danh sách nhân sự chung (<code>DS KDTVN</code>):</p>
-            <ul>
-              <li><strong>Nhóm Kỹ thuật</strong>: mở thẳng màn hình <em>Copy soft vào USB</em>.</li>
-              <li><strong>Nhóm Quản lý KTCT (Văn phòng)</strong>: mở thẳng màn hình <em>Kiểm tra / So sánh USB</em> (chỉ đọc USB, khóa cứng nút Format và ghi đè để không bấm nhầm).</li>
-              <li><strong>Admin</strong>: có thêm 2 nút chuyển qua lại để kiểm tra cả 2 màn hình.</li>
-            </ul>
+            <h4>Phân màn hình tự động theo phòng ban</h4>
+            <p>Bạn không cần tự chọn chế độ lúc đăng nhập. Phần mềm đọc danh sách nhân sự chung (<code>DS KDTVN</code>) để mở sẵn đúng giao diện cho từng người. Nhóm Kỹ thuật mở thẳng màn hình chép phần mềm vào USB. Nhóm Quản lý KTCT (mã phòng <code>1412000039</code>) mở thẳng màn hình chỉ đọc để kiểm tra USB, <strong>hoàn toàn không có nút Format và không có nút ghi đè nào</strong>. Riêng Admin có thêm 2 nút ở trên cùng để qua lại kiểm tra cả 2 màn hình.</p>
           </div>
           <div class="card">
-            <h4>Chặn bỏ quên bước bằng 1 nút duy nhất</h4>
-            <p>Ở bản cũ phải tự nhớ bấm Format, rồi bấm Copy, rồi mở từng USB xem lại, rồi bấm Eject an toàn. Bản mới nối liền cả 4 bước vào <strong>1 nút xanh lớn</strong>:</p>
-            <ol>
-              <li>Format FAT32 (tự khóa cứng ổ hệ thống <code>C:\</code>, <code>D:\</code>).</li>
-              <li>Copy có ép ghi thẳng xuống chip nhớ (<code>fsync</code>).</li>
-              <li>Tự đọc ngược từng USB đối chiếu file và mã băm SHA-256.</li>
-              <li>Chỉ khi đạt <strong>OK</strong> mới tự ngắt USB an toàn và đổi băng thông báo sang màu <strong>xanh lá</strong>.</li>
-            </ol>
+            <h4>Vì sao gộp cả 4 bước vào 1 nút bấm?</h4>
+            <p>Trước đây phải tự nhớ bấm Format, xong mới bấm Copy, rồi mở từng ổ USB kiểm tra lại, cuối cùng bấm tháo USB an toàn. Làm nhiều ổ một lúc rất dễ quên 1 bước. Giờ bên Kỹ thuật chỉ cần bấm 1 nút xanh lớn là phần mềm tự làm liền mạch: Format sạch USB về FAT32 (tự khóa cứng ổ <code>C:\</code>, <code>D:\</code> nên không bao giờ format nhầm ổ máy tính), chép phần mềm, đọc lại từng file để chắc chắn không lỗi ngầm, rồi tự ngắt USB an toàn khi tất cả đạt OK.</p>
           </div>
           <div class="card">
-            <h4>Giữ nguyên file .zip gốc trong ZIP_GOC\</h4>
-            <p>Khi xả nén bản mới, file <code>.zip</code> gốc được cất riêng vào thư mục con <code>ZIP_GOC\</code> (thay vì ném chung vào <code>OLD\</code> dễ nhầm với phần mềm đời cũ). Nhờ vậy nhóm Quản lý KTCT luôn đối chiếu trực tiếp với file gốc từ Box, không phụ thuộc thư mục đã giải nén.</p>
+            <h4>Cất riêng file .zip gốc trong ZIP_GOC\</h4>
+            <p>Lúc giải nén phần mềm mới, file <code>.zip</code> gốc tải từ Box sẽ được cất gọn vào thư mục con <code>ZIP_GOC\</code> (tách riêng khỏi thư mục <code>OLD\</code> chứa các bản đời cũ). Nhờ vậy bên Quản lý KTCT lúc nào cũng đối chiếu trực tiếp với đúng file gốc từ Box, khỏi sợ nhầm với bản Kỹ thuật đã giải nén.</p>
           </div>
           <div class="card">
-            <h4>Tách riêng phần tải Box và tự cập nhật nhẹ</h4>
-            <p>Chức năng tự tải Box dùng Selenium được tách riêng sang gói chạy trên máy chủ <code>PC0680</code> để không dồn tài khoản OTP cho 1 người. Trên máy cá nhân, phần mềm gọn nhẹ và tự cập nhật qua mạng nội bộ bằng gói vá vi phân (<code>.mpdelta</code>).</p>
+            <h4>Tách riêng việc tải Box khỏi phần mềm máy cá nhân</h4>
+            <p>Phần tự động tải file từ Box được tách sang chạy trên máy chủ <code>PC0680</code>. Không còn cảnh dồn mã xác nhận OTP về tài khoản 1 người khiến người đó nghỉ là cả nhóm kẹt. Phần mềm trên máy cá nhân chạy gọn nhẹ hơn và có nút tự cập nhật qua mạng nội bộ.</p>
           </div>
         </div>
 
-        <h2 id="vi-sop-tech" data-roles="tech admin">2. Quy trình thao tác dành cho nhóm Kỹ thuật <span class="role-badge rb-tech">Kỹ thuật</span></h2>
+        <h2 id="vi-sop-tech" data-roles="tech admin">2. Cách làm của nhóm Kỹ thuật <span class="role-badge rb-tech">Kỹ thuật</span></h2>
 
-        <h3 id="vi-sop-zip">2.1 Khi tải file .zip thủ công từ Box về máy (Nhập &amp; Giải nén ZIP mới)</h3>
+        <h3 id="vi-sop-zip">2.1 Đưa file .zip vừa tải từ Box vào kho</h3>
         <div class="callout">
-          <strong>Lưu ý tiện lợi:</strong> Nếu bạn đã chép sẵn file <code>.zip</code> vào thư mục loại máy trong <code>(WARNING) SOFT</code> thì <strong>không cần giải nén trước</strong>, cứ bấm thẳng nút Copy USB là phần mềm tự tìm và giải nén tạm từ file <code>.zip</code>. Nút <strong>Nhập &amp; Giải nén ZIP mới</strong> dùng khi bạn muốn cất gọn file từ <code>Downloads</code> vào đúng thư mục loại máy trên kho.
+          Nếu file <code>.zip</code> đã nằm sẵn trong thư mục loại máy trên <code>(WARNING) SOFT</code> thì bạn không cần giải nén trước. Cứ bấm thẳng nút chép USB là phần mềm tự mở file <code>.zip</code> ra chép tạm. Nút <strong>Nhập &amp; Giải nén ZIP mới</strong> chỉ dùng khi bạn vừa tải tay file <code>.zip</code> từ Box về thư mục <code>Downloads</code> trên máy tính và muốn cất vào đúng thư mục loại máy trên kho.
         </div>
         <ol>
-          <li>Tải các file <code>.zip</code> phần mềm từ Box về thư mục <code>Downloads</code> trên máy.</li>
-          <li>Trên màn hình chính, bấm nút xanh dương nhạt <strong>Nhập &amp; Giải nén ZIP mới</strong> (góc dưới bên phải khung số 1).</li>
-          <li>Chọn chế độ mặc định: <strong>Nhập .zip vừa tải (từ Downloads) -&gt; Tự phân loại vào kho (WARNING) SOFT &amp; xả nén</strong>.</li>
-          <li>Bấm <strong>Chọn lẻ file .zip...</strong> để chọn đúng các file vừa tải (hoặc <strong>Chọn cả thư mục...</strong> để quét hết thư mục).</li>
-          <li>Ô <strong>Loại máy đích</strong> mặc định để <em>Tự nhận diện loại máy theo mã 4 ký tự</em> (ví dụ <code>0C0V</code> tự về <code>Polaris</code>, <code>0C4N</code> tự về <code>Virgo2</code>). Nếu có file đặt tên lạ không nhận diện được, phần mềm sẽ báo tên file để bạn chọn thủ công loại máy đích.</li>
-          <li>Để tích sẵn ô <strong>Điền luôn danh sách phần mềm vừa giải nén vào màn hình Copy USB</strong>, rồi bấm <strong>Kiểm tra, phân loại &amp; Giải nén vào kho</strong>.</li>
+          <li>Tải các file <code>.zip</code> từ Box về thư mục <code>Downloads</code> như bình thường.</li>
+          <li>Bấm nút viền xanh <strong>Nhập &amp; Giải nén ZIP mới</strong> ở góc dưới bên phải khung số 1.</li>
+          <li>Giữ nguyên lựa chọn mặc định trên cùng để phần mềm đưa file từ <code>Downloads</code> vào đúng loại máy trong <code>(WARNING) SOFT</code> rồi giải nén luôn.</li>
+          <li>Bấm <strong>Chọn lẻ file .zip...</strong> nếu chỉ muốn lấy vài file vừa tải, hoặc bấm <strong>Chọn cả thư mục...</strong> để quét hết thư mục.</li>
+          <li>Ô <strong>Loại máy đích</strong> cứ để mặc định. Phần mềm tự đọc 4 ký tự đầu tên file để biết của máy nào (ví dụ <code>0C0V</code> tự về <code>Polaris</code>, <code>0C4N</code> tự về <code>Virgo2</code>). File nào tên lạ không nhận ra, phần mềm sẽ báo tên file đó để bạn tự chọn lại loại máy.</li>
+          <li>Để tích sẵn ô <strong>Điền luôn danh sách phần mềm vừa giải nén vào màn hình Copy USB</strong>, sau đó bấm <strong>Kiểm tra, phân loại &amp; Giải nén vào kho</strong>.</li>
         </ol>
-        <p>Phần mềm tự kiểm tra lỗi CRC, chuyển bản cũ cùng họ trong <code>ZIP_GOC\</code> sang <code>OLD\</code>, giữ bản <code>.zip</code> gốc ở <code>ZIP_GOC\</code>, xả nén vào <code>DA_GIAI_NEN\</code> và điền sẵn danh sách vào ô số 1.</p>
+        <p>Chạy xong, file <code>.zip</code> hỏng (không mở được) sẽ bị chặn lại và báo tên. Bản cũ cùng loại đang nằm trong <code>ZIP_GOC\</code> tự chuyển sang <code>OLD\</code>, bản mới cất ở <code>ZIP_GOC\</code>, file giải nén để ở <code>DA_GIAI_NEN\</code> và danh sách tự điền sẵn vào khung số 1.</p>
 
-        <h3 id="vi-sop-copy">2.2 Format, Copy, Kiểm tra SHA-256 &amp; Ngắt USB an toàn</h3>
+        <h3 id="vi-sop-copy">2.2 Chép phần mềm vào dàn USB qua Hub</h3>
         <ol>
-          <li>Chọn <strong>Loại máy / thư mục kho</strong> (ví dụ <code>Polaris</code>, <code>Virgo2</code>). Nếu muốn dùng nguồn riêng trên máy, chọn ở ô <strong>Hoặc chọn thư mục nguồn khác</strong>.</li>
-          <li>Chọn file hướng xuất trong ô <strong>Chọn file hướng xuất (.txt)</strong> (phần mềm tự quét các file <code>.txt</code> trong thư mục máy) hoặc bấm <strong>Nạp file .txt</strong>. Bạn cũng có thể gõ/dán trực tiếp danh sách mã phần mềm vào ô chữ lớn (cách nhau bằng dấu phẩy hoặc xuống dòng).</li>
-          <li>Cắm toàn bộ USB cần ghi vào Hub. Bảng bên phải <strong>tự động cập nhật</strong> ngay khi bạn cắm hoặc rút USB.</li>
-          <li>Để tích mặc định cả 2 ô: <strong>Tự ngắt kết nối USB an toàn khi kiểm tra đạt OK</strong> và <strong>Đối chiếu mã băm SHA-256 từng file</strong>.</li>
-          <li>Bấm nút xanh lớn <strong>FORMAT, COPY &amp; KIỂM TRA USB</strong> và tuyệt đối <strong>chưa rút USB khi băng thông báo đang màu đỏ</strong>.</li>
-          <li>Khi thanh tiến trình lên 100% và băng thông báo chuyển sang màu <strong>xanh lá (ĐÃ NGẮT KẾT NỐI AN TOÀN: ĐƯỢC PHÉP RÚT USB)</strong>, đồng thời hiện bảng báo <strong>OK</strong>, lúc đó mới rút dàn USB bàn giao cho nhóm Quản lý KTCT.</li>
+          <li>Chọn đúng <strong>Loại máy / thư mục kho</strong> (ví dụ <code>Polaris</code>, <code>Virgo2</code>). Nếu cần chép thử từ thư mục riêng trên máy tính thì chọn ở dòng <strong>Hoặc chọn thư mục nguồn khác</strong>.</li>
+          <li>Chọn file danh sách trong ô <strong>Chọn file hướng xuất (.txt)</strong> hoặc bấm <strong>Nạp file .txt</strong>. Bạn cũng có thể gõ hoặc dán thẳng danh sách mã phần mềm vào ô lớn bên dưới, ngăn cách bằng dấu phẩy hay xuống dòng đều được.</li>
+          <li>Cắm toàn bộ USB cần chép vào Hub. Bảng bên phải tự nhận ngay khi cắm hoặc rút, không cần bấm gì thêm.</li>
+          <li>Giữ tích cả 2 ô dưới bảng USB: <strong>Tự ngắt kết nối USB an toàn khi kiểm tra đạt OK</strong> và <strong>Kiểm tra kỹ nội dung từng file (tránh file lỗi khi chép)</strong>.</li>
+          <li>Bấm nút xanh lớn <strong>FORMAT, COPY &amp; KIỂM TRA USB</strong>. Lúc băng trên cùng đang màu <strong>đỏ</strong> thì tuyệt đối đừng rút USB ra.</li>
+          <li>Đợi thanh tiến trình chạy đủ 100%, băng trên đổi sang màu <strong>xanh lá</strong> và hiện hộp báo <strong>OK</strong>. Lúc đó rút dàn USB ra giao cho nhóm Quản lý KTCT kiểm tra lại là xong.</li>
         </ol>
 
-        <h3 id="vi-sop-urgent">2.3 Xử lý USB bị lỗi (NG) và chế độ Kiểm tra gấp ngoài giờ</h3>
-        <ul>
-          <li><strong>Chép lại riêng USB lỗi:</strong> Nếu trong Hub 10 cái có 1 cái bị chậm hoặc lỏng làm báo <strong>NG</strong>, những cái đạt OK đã được ngắt an toàn. Bạn chỉ cần rút các cái OK ra, cắm lại (hoặc thay) USB lỗi rồi bấm nút <strong>Chép lại riêng USB lỗi</strong>, không cần chạy lại cả 10 cái.</li>
-          <li><strong>Kiểm tra gấp (Tự kiểm tra thay Văn phòng):</strong> Chỉ dùng khi cần phát gấp xuống chuyền hoặc ngoài giờ hành chính. Bấm nút màu cam, chọn lý do và tích xác nhận trách nhiệm. Phần mềm sẽ đối chiếu dàn USB trực tiếp với file <code>.zip</code> gốc trong <code>(WARNING) SOFT</code>, tự ghi vào lịch sử kiểm tra và tự gửi email Outlook báo nhóm Quản lý KTCT.</li>
-        </ul>
+        <h3 id="vi-sop-urgent">2.3 Khi có 1 ổ USB bị lỗi hoặc cần phát gấp ngoài giờ</h3>
+        <p>Giả sử cắm 10 ổ qua Hub mà có 1 ổ chập chờn hoặc quá chậm bị báo NG. Chín ổ đạt OK đã được phần mềm ngắt kết nối an toàn sẵn. Bạn rút 9 ổ OK đó ra trước, cắm lại hoặc thay ổ bị lỗi, rồi bấm nút <strong>Chép lại riêng USB lỗi</strong>. Phần mềm chỉ chạy lại đúng ổ lỗi đó, khỏi phải chép lại cả 10 ổ.</p>
+        <p>Nút màu cam <strong>Kiểm tra gấp (Tự kiểm tra thay Văn phòng)</strong> chỉ dùng khi chuyền đang chờ gấp hoặc ngoài giờ hành chính chưa có nhóm Quản lý KTCT. Bấm vào, chọn lý do và tích xác nhận trách nhiệm. Phần mềm sẽ đọc lại toàn bộ file trên USB so với file <code>.zip</code> gốc trong <code>(WARNING) SOFT</code>, ghi vào lịch sử kiểm tra và tự gửi mail Outlook báo cho nhóm Quản lý KTCT biết.</p>
 
-        <h2 id="vi-sop-office" data-roles="office admin">3. Quy trình thao tác dành cho nhóm Quản lý KTCT <span class="role-badge rb-office">Quản lý KTCT</span></h2>
+        <h2 id="vi-sop-office" data-roles="office admin">3. Cách làm của nhóm Quản lý KTCT (Văn phòng) <span class="role-badge rb-office">Quản lý KTCT</span></h2>
         <div class="callout callout-ok">
-          Tài khoản nhóm Quản lý KTCT (<code>1412000039</code>) được mở thẳng vào chế độ <strong>chỉ đọc USB</strong>. Toàn bộ nút Format và ghi đè đều bị khóa để đảm bảo tính độc lập khi kiểm tra chéo.
+          <strong>Yên tâm về dữ liệu trên USB:</strong> Khi tài khoản nhóm Quản lý KTCT (<code>1412000039</code>) mở phần mềm, <strong>màn hình hoàn toàn không có nút Format và không có bất kỳ nút ghi nào vào USB</strong>. Cắm USB Kỹ thuật đưa vào bấm Kiểm tra thì dữ liệu đã chép bên trong tuyệt đối không bao giờ bị xóa hay ghi đè.
         </div>
         <ol>
-          <li>Cắm dàn USB cần kiểm tra nhận từ Kỹ thuật vào Hub.</li>
-          <li>Ở tab đầu tiên <strong>Kiểm tra USB từ file .zip gốc</strong>, chọn đúng <strong>Loại máy</strong> và <strong>File hướng xuất (.txt)</strong> giống trên phiếu giao việc.</li>
-          <li>Bấm <strong>BẮT ĐẦU KIỂM TRA &amp; NGẮT USB AN TOÀN</strong>. Phần mềm tự giải nén tạm từ file <code>.zip</code> gốc trong <code>ZIP_GOC\</code> (không ghi gì vào USB), đối chiếu số file, dung lượng và mã băm SHA-256 từng file trên từng USB.</li>
-          <li>Xem hộp thoại kết quả:
-            <ul>
-              <li><strong>ĐẠT (OK)</strong>: toàn bộ file khớp 100%, USB đã được ngắt kết nối an toàn để rút giao xuống chuyền.</li>
-              <li><strong>KHÔNG ĐẠT (NG)</strong>: liệt kê rõ file thiếu, file thừa hoặc file sai dung lượng/mã băm trên từng ổ đĩa. Chụp lại hoặc trả đúng ổ USB NG cho Kỹ thuật xử lý lại.</li>
-            </ul>
-          </li>
-          <li>Hai tab phụ dùng khi cần: <strong>So sánh 2 thư mục &amp; Tạo thư mục đối chứng</strong> (đối chiếu 2 thư mục bất kỳ trên máy tính) và <strong>Tìm kiếm file nhanh</strong> (tìm file theo mẫu như <code>*.zip</code>, <code>SC4N*</code>).</li>
+          <li>Cắm các USB nhận từ Kỹ thuật vào Hub.</li>
+          <li>Ở tab đầu tiên <strong>Kiểm tra USB từ file .zip gốc</strong>, chọn đúng <strong>Loại máy</strong> và <strong>File hướng xuất (.txt)</strong> theo phiếu giao việc.</li>
+          <li>Bấm nút màu xanh ngọc <strong>BẮT ĐẦU KIỂM TRA &amp; NGẮT USB AN TOÀN</strong>. Phần mềm tự mở file <code>.zip</code> gốc trong <code>ZIP_GOC\</code> ra máy tính (không ghi gì lên USB), rồi đối chiếu số file, dung lượng và nội dung từng file trên từng ổ USB.</li>
+          <li>Nếu hộp kết quả báo <strong>ĐẠT (OK)</strong> là toàn bộ file khớp nhau, USB đã được ngắt an toàn để rút ra chuyển xuống chuyền. Nếu báo <strong>KHÔNG ĐẠT (NG)</strong>, hộp thoại sẽ ghi rõ ổ nào thiếu file, thừa file hoặc sai file. Chụp màn hình hoặc ghi lại tên ổ đó trả bên Kỹ thuật xử lý.</li>
+          <li>Hai tab kế bên dùng khi cần việc khác: tab <strong>So sánh 2 thư mục &amp; Giải nén ra máy tính</strong> giúp giải nén gọn kho <code>.zip</code> ra máy tính rồi so sánh với 1 thư mục bất kỳ, còn tab <strong>Tìm kiếm file nhanh</strong> giúp tìm file theo tên hoặc dấu sao (<code>*.zip</code>, <code>SC4N*</code>).</li>
         </ol>
 
-        <h2 id="vi-buttons">4. Bản đồ giải nghĩa chi tiết từng nút bấm và đèn báo</h2>
+        <h2 id="vi-buttons">4. Ý nghĩa từng nút và màu thông báo</h2>
 
-        <h3 id="vi-btn-header">4.1 Thanh đầu cửa sổ (dùng chung)</h3>
+        <h3 id="vi-btn-header">4.1 Thanh trên cùng (màn hình nào cũng có)</h3>
         <table>
-          <thead><tr><th style="width:26%;">Nút / Mục</th><th style="width:14%;">Vai trò</th><th style="width:60%;">Ý nghĩa, tư tưởng thiết kế và khi nào bấm</th></tr></thead>
+          <thead><tr><th style="width:28%;">Nút / Mục</th><th style="width:14%;">Ai thấy</th><th style="width:58%;">Công dụng và lúc nào cần bấm</th></tr></thead>
           <tbody>
-            <tr><td><span class="num-dot">1</span><strong>Copy soft vào USB / Kiểm tra USB</strong></td><td><span class="role-badge rb-admin">Admin</span></td><td>Chỉ hiện cho tài khoản Admin để kiểm tra hoặc chuyển đổi giữa 2 giao diện Kỹ thuật và Quản lý KTCT.</td></tr>
-            <tr><td><span class="num-dot">2</span><strong>Đồng bộ nhân sự</strong></td><td><span class="role-badge rb-all">Tất cả</span></td><td>Tải lại danh sách <code>DS KDTVN</code> mới nhất từ file Excel chung trên NAS khi có người mới vào, đổi phòng hoặc nghỉ việc.</td></tr>
-            <tr><td><span class="num-dot">3</span><strong>Lịch sử kiểm tra</strong></td><td><span class="role-badge rb-all">Tất cả</span></td><td>Mở bảng nhật ký toàn bộ các lần Copy, kiểm tra chéo và kiểm tra gấp (mã NV, tên, loại máy, ổ USB, kết quả OK/NG, lý do). Có nút <strong>Xuất ra Excel (.xlsx)</strong>.</td></tr>
-            <tr><td><span class="num-dot">4</span><strong>Kiểm tra cập nhật</strong></td><td><span class="role-badge rb-all">Tất cả</span></td><td>Quét thư mục phát hành trên NAS để xem có bản mới không. Khi có bản mới nút đổi sang màu xanh lá; bấm vào để tải bản vá nhỏ (<code>.mpdelta</code>), kiểm tra SHA-256 và khởi động lại.</td></tr>
-            <tr><td><span class="num-dot warn">5</span><strong>Hướng dẫn (F1)</strong></td><td><span class="role-badge rb-all">Tất cả</span></td><td>Mở lại chính tài liệu này (tự chọn đúng ngôn ngữ và vai trò đang dùng). Phím tắt: <strong>F1</strong>.</td></tr>
-            <tr><td><span class="num-dot">6</span><strong>Ngôn ngữ</strong></td><td><span class="role-badge rb-all">Tất cả</span></td><td>Đổi nhanh giao diện giữa Tiếng Việt, 中文, English và 日本語.</td></tr>
+            <tr><td><span class="num-dot">1</span><strong>Copy soft vào USB / Kiểm tra USB</strong></td><td><span class="role-badge rb-admin">Admin</span></td><td>Chỉ hiện với tài khoản Admin để chuyển qua lại xem thử cả 2 màn hình Kỹ thuật và Quản lý KTCT.</td></tr>
+            <tr><td><span class="num-dot">2</span><strong>Đồng bộ nhân sự</strong></td><td><span class="role-badge rb-all">Tất cả</span></td><td>Khi có người mới vào, đổi phòng hoặc nghỉ việc, bấm nút này để tải lại file Excel danh sách nhân sự mới nhất từ mạng nội bộ.</td></tr>
+            <tr><td><span class="num-dot">3</span><strong>Lịch sử kiểm tra</strong></td><td><span class="role-badge rb-all">Tất cả</span></td><td>Mở bảng xem lại các lần đã Copy, Kiểm tra USB và Kiểm tra gấp (mã NV, tên, loại máy, ổ USB, OK/NG, lý do). Có nút <strong>Xuất ra Excel (.xlsx)</strong>.</td></tr>
+            <tr><td><span class="num-dot">4</span><strong>Kiểm tra cập nhật</strong></td><td><span class="role-badge rb-all">Tất cả</span></td><td>Tìm bản phần mềm mới trên mạng nội bộ. Khi có bản mới nút sẽ đổi sang màu xanh lá, bấm vào để tải bản cập nhật nhỏ và mở lại phần mềm.</td></tr>
+            <tr><td><span class="num-dot warn">5</span><strong>Hướng dẫn (F1)</strong></td><td><span class="role-badge rb-all">Tất cả</span></td><td>Mở lại trang hướng dẫn này đúng ngôn ngữ và vai trò đang dùng. Phím tắt là <strong>F1</strong>.</td></tr>
+            <tr><td><span class="num-dot">6</span><strong>Ngôn ngữ</strong></td><td><span class="role-badge rb-all">Tất cả</span></td><td>Đổi ngôn ngữ giao diện giữa Tiếng Việt, 中文, English và 日本語.</td></tr>
           </tbody>
         </table>
 
-        <h3 id="vi-btn-tech" data-roles="tech admin">4.2 Màn hình Kỹ thuật (Copy soft vào USB)</h3>
+        <h3 id="vi-btn-tech" data-roles="tech admin">4.2 Màn hình của nhóm Kỹ thuật (Copy soft vào USB)</h3>
         <table>
-          <thead><tr><th style="width:28%;">Thành phần</th><th style="width:72%;">Ý nghĩa và lưu ý khi thao tác</th></tr></thead>
+          <thead><tr><th style="width:30%;">Nút / Vùng màn hình</th><th style="width:70%;">Ý nghĩa và lưu ý</th></tr></thead>
           <tbody>
-            <tr><td><span class="num-dot">7</span><strong>Băng thông báo an toàn trên cùng</strong></td><td>
-              <strong>Xanh dương nhạt</strong>: sẵn sàng thao tác.<br>
-              <strong>Đỏ</strong>: đang ghi hoặc ngắt kết nối, <strong>tuyệt đối chưa rút USB</strong>.<br>
-              <strong>Xanh lá</strong>: đã ngắt kết nối an toàn, được phép rút USB.<br>
-              <strong>Đỏ viền trắng</strong>: có USB báo NG hoặc chưa ngắt xong, cần xem chi tiết trước khi rút.
+            <tr><td><span class="num-dot">7</span><strong>Băng thông báo màu trên cùng</strong></td><td>
+              Màu xanh dương nhạt là đang chờ thao tác.<br>
+              Màu đỏ là đang format, chép hoặc ngắt USB, tuyệt đối chưa rút.<br>
+              Màu xanh lá là đã ngắt kết nối an toàn, được phép rút USB.<br>
+              Màu đỏ viền trắng là có ổ báo NG hoặc chưa ngắt xong, cần đọc kỹ chi tiết trước khi rút.
             </td></tr>
-            <tr><td><span class="num-dot">8</span><strong>Thanh 4 bước ngang</strong></td><td>Hiển thị trực tiếp bước đang chạy trong dây chuyền: <code>1. Format FAT32</code> -&gt; <code>2. Copy vào USB</code> -&gt; <code>3. Kiểm tra lại USB</code> -&gt; <code>4. Ngắt USB an toàn</code> (xanh dương là đang chạy, xanh lá là đã xong).</td></tr>
-            <tr><td><span class="num-dot">9</span><strong>Loại máy / thư mục kho</strong></td><td>Danh sách máy quét từ thư mục <code>(WARNING) SOFT</code>. Các dòng máy bạn phụ trách (theo danh sách nhân sự) sẽ tự được xếp lên đầu để chọn nhanh.</td></tr>
-            <tr><td><span class="num-dot">10</span><strong>Hoặc chọn thư mục nguồn khác</strong></td><td>Dùng khi bạn muốn chép tạm từ 1 thư mục thử nghiệm trên máy cá nhân thay vì kho <code>(WARNING) SOFT</code>. Nếu để trống, chương trình lấy từ ô Loại máy ở trên.</td></tr>
-            <tr><td><span class="num-dot">11</span><strong>Chọn file hướng xuất (.txt) / Nạp file .txt</strong></td><td>Đọc nhanh danh sách mã phần mềm theo đúng hướng xuất hàng (hỗ trợ cả file UTF-8 và tiếng Nhật Shift-JIS/CP932), đổ vào ô chữ lớn bên dưới để bạn kiểm tra lại trước khi bấm chạy.</td></tr>
-            <tr><td><span class="num-dot">12</span><strong>Xóa danh sách</strong></td><td>Xóa trắng ô danh sách phần mềm để nạp mã mới.</td></tr>
-            <tr><td><span class="num-dot">13</span><strong>Nhập &amp; Giải nén ZIP mới</strong></td><td>Nút viền xanh nổi bật. Dùng khi bạn tự tải file <code>.zip</code> từ Box về <code>Downloads</code> muốn phân loại vào đúng loại máy (giữ bản <code>.zip</code> gốc ở <code>ZIP_GOC\</code>, cất bản cũ vào <code>OLD\</code>, xả nén vào <code>DA_GIAI_NEN\</code>) hoặc xả nén trực tiếp trong 1 thư mục.</td></tr>
-            <tr><td><span class="num-dot">14</span><strong>Bảng danh sách USB &amp; Quét lại USB</strong></td><td>Hiển thị ổ đĩa, nhãn, dung lượng, mã serial và kết quả của từng USB cắm qua Hub. Tự cập nhật khi cắm/rút; chỉ các USB được tích ô vuông mới tham gia ghi.</td></tr>
-            <tr><td><span class="num-dot">15</span><strong>Tự ngắt USB / Đối chiếu SHA-256</strong></td><td>Nên luôn tích cả 2 ô. Tích SHA-256 giúp phát hiện cả trường hợp USB lỗi chip nhớ làm hỏng dữ liệu bên trong dù dung lượng vẫn giống nhau.</td></tr>
+            <tr><td><span class="num-dot">8</span><strong>Thanh 4 bước ngang</strong></td><td>Cho biết phần mềm đang chạy đến bước nào: <code>1. Format FAT32</code>, <code>2. Copy vào USB</code>, <code>3. Kiểm tra lại USB</code>, <code>4. Ngắt USB an toàn</code>. Ô đang chạy có màu xanh dương, ô xong rồi đổi sang xanh lá.</td></tr>
+            <tr><td><span class="num-dot">9</span><strong>Loại máy / thư mục kho</strong></td><td>Danh sách máy lấy từ thư mục <code>(WARNING) SOFT</code>. Các dòng máy bạn phụ trách sẽ tự xếp lên đầu để dễ chọn.</td></tr>
+            <tr><td><span class="num-dot">10</span><strong>Hoặc chọn thư mục nguồn khác</strong></td><td>Chỉ điền khi muốn chép tạm từ 1 thư mục riêng trên máy tính. Nếu để trống thì phần mềm lấy theo Loại máy ở ô trên.</td></tr>
+            <tr><td><span class="num-dot">11</span><strong>Chọn file hướng xuất (.txt) / Nạp file .txt</strong></td><td>Đọc nhanh danh sách mã phần mềm theo hướng xuất hàng (nhận được cả file UTF-8 lẫn tiếng Nhật), điền vào khung chữ lớn bên dưới để bạn xem lại trước khi chạy.</td></tr>
+            <tr><td><span class="num-dot">12</span><strong>Xóa danh sách</strong></td><td>Xóa hết chữ trong khung danh sách phần mềm để chọn hoặc nhập lại.</td></tr>
+            <tr><td><span class="num-dot">13</span><strong>Nhập &amp; Giải nén ZIP mới</strong></td><td>Dùng khi bạn tự tải file <code>.zip</code> từ Box về <code>Downloads</code> rồi muốn cất gọn vào đúng loại máy (giữ bản gốc trong <code>ZIP_GOC\</code>, cất bản cũ sang <code>OLD\</code>, giải nén ra <code>DA_GIAI_NEN\</code>) hoặc giải nén thẳng trong 1 thư mục.</td></tr>
+            <tr><td><span class="num-dot">14</span><strong>Bảng danh sách USB &amp; Quét lại USB</strong></td><td>Hiện tên ổ đĩa, nhãn, dung lượng, số serial và kết quả của từng USB trên Hub. Chỉ những ổ có dấu tích mới được chép.</td></tr>
+            <tr><td><span class="num-dot">15</span><strong>Tự ngắt USB / Kiểm tra kỹ nội dung từng file</strong></td><td>Nên để tích cả 2 ô. Ô kiểm tra kỹ giúp bắt được cả trường hợp USB hỏng chip làm sai dữ liệu bên trong dù dung lượng file nhìn vẫn giống hệt.</td></tr>
             <tr><td><span class="num-dot">16</span><strong>3 nút hành động dưới đáy</strong></td><td>
-              <strong>FORMAT, COPY &amp; KIỂM TRA USB</strong>: nút chính chạy liền 4 bước cho toàn bộ USB đã chọn.<br>
-              <strong>Chép lại riêng USB lỗi</strong>: chỉ sáng lên khi lượt trước có USB NG, giúp chạy lại riêng ổ lỗi.<br>
-              <strong>Kiểm tra gấp (Thay Văn phòng)</strong>: đối chiếu trực tiếp với <code>.zip</code> gốc, ghi lịch sử và gửi email Outlook cho nhóm Quản lý KTCT khi cần phát gấp.
+              <strong>FORMAT, COPY &amp; KIỂM TRA USB</strong>: bấm 1 lần chạy liền cả 4 bước cho toàn bộ USB đã tích.<br>
+              <strong>Chép lại riêng USB lỗi</strong>: chỉ sáng lên khi lượt trước có ổ NG, bấm để làm lại riêng ổ lỗi.<br>
+              <strong>Kiểm tra gấp (Thay Văn phòng)</strong>: đối chiếu trực tiếp với file <code>.zip</code> gốc, ghi lịch sử và gửi mail Outlook báo Quản lý KTCT.
             </td></tr>
           </tbody>
         </table>
 
-        <h3 id="vi-btn-office" data-roles="office admin">4.3 Màn hình Quản lý KTCT (Kiểm tra / So sánh USB)</h3>
+        <h3 id="vi-btn-office" data-roles="office admin">4.3 Màn hình của nhóm Quản lý KTCT (Chỉ đọc USB)</h3>
+        <p>Ở màn hình này không có thanh 4 bước Format, không có nút Nhập ZIP và không có bất kỳ nút ghi nào lên USB. Mọi thao tác đều chỉ đọc dữ liệu từ USB để so sánh.</p>
         <table>
-          <thead><tr><th style="width:28%;">Tab / Nút</th><th style="width:72%;">Ý nghĩa và lưu ý khi thao tác</th></tr></thead>
+          <thead><tr><th style="width:32%;">Tab</th><th style="width:68%;">Ý nghĩa và cách dùng</th></tr></thead>
           <tbody>
-            <tr><td><strong>Tab 1: Kiểm tra USB từ file .zip gốc</strong></td><td>Chọn loại máy, file <code>.txt</code> hướng xuất và dàn USB trên Hub rồi bấm <strong>BẮT ĐẦU KIỂM TRA &amp; NGẮT USB AN TOÀN</strong>. Chế độ chỉ đọc, tự giải nén tạm từ file <code>.zip</code> gốc nên đảm bảo khách quan tuyệt đối.</td></tr>
-            <tr><td><strong>Tab 2: So sánh 2 thư mục &amp; Tạo thư mục đối chứng</strong></td><td>Khung trên (<em>Copy &amp; Giải nén phẳng</em>) tạo một thư mục đối chứng đã xả nén phẳng trên máy tính từ kho <code>.zip</code>. Khung dưới (<em>So sánh</em>) đối chiếu 2 thư mục bất kỳ (ví dụ USB với thư mục đối chứng).</td></tr>
-            <tr><td><strong>Tab 3: Tìm kiếm file nhanh</strong></td><td>Tìm nhanh file phần mềm theo tên hoặc ký tự đại diện (<code>setup*</code>, <code>*.zip</code>), có nút mở thư mục chứa file và copy đường dẫn.</td></tr>
+            <tr><td><strong>Tab 1: Kiểm tra USB từ file .zip gốc</strong></td><td>Chọn loại máy, file <code>.txt</code> hướng xuất và dàn USB trên Hub, sau đó bấm nút màu xanh ngọc <strong>BẮT ĐẦU KIỂM TRA &amp; NGẮT USB AN TOÀN</strong>. Phần mềm chỉ đọc USB và đối chiếu với file <code>.zip</code> gốc trong <code>ZIP_GOC\</code>.</td></tr>
+            <tr><td><strong>Tab 2: So sánh 2 thư mục &amp; Giải nén ra máy tính</strong></td><td>Khung trên (<em>Copy &amp; Giải nén gọn vào 1 thư mục</em>) giúp giải nén sẵn các file <code>.zip</code> ra 1 thư mục mẫu trên máy tính. Khung dưới so sánh 2 thư mục bất kỳ xem có thiếu, thừa hay lệch file không.</td></tr>
+            <tr><td><strong>Tab 3: Tìm kiếm file nhanh</strong></td><td>Tìm nhanh file theo tên hoặc dùng dấu <code>*</code> (ví dụ <code>setup*</code>, <code>*.zip</code>), có sẵn nút mở thư mục chứa file và copy đường dẫn.</td></tr>
           </tbody>
         </table>
 
-        <h2 id="vi-faq">5. Câu hỏi thường gặp (FAQ)</h2>
+        <h2 id="vi-faq">5. Các câu hỏi hay gặp khi làm thực tế</h2>
         <div class="faq-item">
-          <div class="faq-q">1. Trong danh sách .txt ghi mã thiếu chữ S đầu (ví dụ C0V_8100...) nhưng trên kho có chữ S (SC0V_8100...) có tìm được không?</div>
-          <div class="faq-a">Có. Phần mềm giữ nguyên quy ước khớp mã có hoặc không có chữ <code>S</code> ở đầu và hỗ trợ dấu sao (<code>*</code>) để tìm không bị sót.</div>
+          <div class="faq-q">1. Nhóm Văn phòng bấm Kiểm tra có làm mất file trên USB không?</div>
+          <div class="faq-a">Không. Màn hình của nhóm Quản lý KTCT hoàn toàn không có nút Format và không có lệnh ghi file vào USB. Phần mềm chỉ đọc file trên USB để đối chiếu với file <code>.zip</code> gốc trên kho.</div>
         </div>
         <div class="faq-item">
-          <div class="faq-q">2. Mã ES_SKIP.ON xử lý như thế nào?</div>
-          <div class="faq-a">Khi thấy <code>SKIP</code>, <code>ES_SKIP</code> hoặc <code>ES_SKIP.ON</code>, phần mềm tự tìm file <code>ES_SKIP.ON</code> trong thư mục loại máy để chép và đối chiếu xuống USB.</div>
+          <div class="faq-q">2. File .txt ghi thiếu chữ S ở đầu mã (ví dụ C0V_8100...) nhưng trong kho là SC0V_8100... có nhận không?</div>
+          <div class="faq-a">Có. Phần mềm tự khớp được mã có hoặc không có chữ <code>S</code> ở đầu, và hỗ trợ thêm dấu sao (<code>*</code>).</div>
         </div>
         <div class="faq-item">
-          <div class="faq-q">3. Tải file .zip tên lạ không bắt đầu bằng mã máy 4 ký tự thì sao?</div>
-          <div class="faq-a">Trong hộp thoại <strong>Nhập &amp; Giải nén ZIP mới</strong>, phần mềm sẽ báo rõ file nào chưa nhận diện được. Bạn chỉ cần chọn thủ công loại máy ở ô <strong>Loại máy đích</strong> rồi bấm chạy lại.</div>
+          <div class="faq-q">3. Gặp mã ES_SKIP.ON thì phần mềm xử lý thế nào?</div>
+          <div class="faq-a">Khi thấy <code>SKIP</code>, <code>ES_SKIP</code> hoặc <code>ES_SKIP.ON</code>, phần mềm tự tìm file <code>ES_SKIP.ON</code> trong thư mục loại máy để chép và kiểm tra cùng các file khác.</div>
         </div>
         <div class="faq-item">
-          <div class="faq-q">4. Sao một số USB báo kiểm tra OK nhưng lại báo chưa ngắt kết nối an toàn?</div>
-          <div class="faq-a">Thường do Windows Explorer, file xem trước hoặc phần mềm khác đang mở thư mục bên trong ổ USB đó. Hãy đóng mọi cửa sổ đang mở ổ USB rồi tháo bằng biểu tượng Safely Remove dưới khay hệ thống trước khi rút.</div>
+          <div class="faq-q">4. Tải file .zip tên lạ không bắt đầu bằng mã máy 4 ký tự thì làm sao?</div>
+          <div class="faq-a">Trong hộp thoại <strong>Nhập &amp; Giải nén ZIP mới</strong>, phần mềm sẽ báo tên những file chưa nhận ra. Bạn chọn tay loại máy ở ô <strong>Loại máy đích</strong> rồi bấm chạy lại.</div>
         </div>
         <div class="faq-item">
-          <div class="faq-q">5. Mở lên báo "chưa được cấp quyền truy cập (WARNING) SOFT" thì xử lý thế nào?</div>
-          <div class="faq-a">Thư mục <code>(WARNING) SOFT</code> được phân quyền theo tài khoản Windows của từng người. Hãy kiểm tra bạn đang đăng nhập đúng tài khoản đã cấp quyền hoặc liên hệ quản trị IT/PE để mở quyền đọc (hoặc ghi cho Kỹ thuật).</div>
+          <div class="faq-q">5. Sao USB đã báo kiểm tra OK nhưng lại báo chưa ngắt kết nối an toàn?</div>
+          <div class="faq-a">Thường là do Windows Explorer hoặc một phần mềm nào đó đang mở xem file bên trong ổ USB đó. Bạn đóng hết các cửa sổ đang mở ổ USB rồi bấm Safely Remove dưới góc phải màn hình trước khi rút.</div>
         </div>
         <div class="faq-item">
-          <div class="faq-q">6. Tài khoản Windows không có trong danh sách nhân sự sẽ vào chế độ nào?</div>
-          <div class="faq-a">Để an toàn, phần mềm tự mở chế độ <strong>chỉ đọc (Kiểm tra USB)</strong> kèm băng cảnh báo màu vàng. Hãy bấm <strong>Đồng bộ nhân sự</strong> sau khi tên bạn đã được thêm vào file <code>Danhsachthanhvien.xlsx</code>.</div>
+          <div class="faq-q">6. Mở lên báo chưa có quyền vào (WARNING) SOFT thì xử lý thế nào?</div>
+          <div class="faq-a">Thư mục <code>(WARNING) SOFT</code> chặn theo tài khoản Windows. Bạn xem lại đã đăng nhập đúng tài khoản được cấp quyền chưa, hoặc nhờ IT/PE mở thêm quyền đọc (hoặc ghi cho bên Kỹ thuật).</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">7. Tài khoản chưa có tên trong danh sách nhân sự sẽ mở ra màn hình nào?</div>
+          <div class="faq-a">Phần mềm sẽ tạm mở màn hình chỉ đọc (Kiểm tra USB) kèm dải báo màu vàng ở trên để tránh bấm nhầm. Sau khi tên bạn được thêm vào file <code>Danhsachthanhvien.xlsx</code>, bấm <strong>Đồng bộ nhân sự</strong> là dùng đúng quyền ngay.</div>
         </div>
 
-        <h2 id="vi-update">6. Tự cập nhật qua mạng nội bộ &amp; cấu trúc kho file</h2>
-        <ul>
-          <li>Mỗi khi mở phần mềm (và định kỳ mỗi 30 phút), ứng dụng tự kiểm tra bản mới trên thư mục NAS nội bộ. Khi có bản mới, nút <strong>Kiểm tra cập nhật</strong> ở thanh trên sẽ đổi sang màu xanh lá.</li>
-          <li>Phần mềm chỉ tải về <strong>gói vá nhỏ (<code>.mpdelta</code>)</strong> chứa các file thực sự thay đổi, đối chiếu mã băm SHA-256, chạy thử kiểm tra nội bộ rồi mới khởi động lại sang bản mới. Nếu đang Format, Copy hoặc Kiểm tra USB thì phần mềm sẽ <strong>chặn khởi động lại</strong> để bảo vệ USB.</li>
-          <li>Cấu trúc chuẩn mỗi thư mục loại máy trong <code>\\server\share\(WARNING) SOFT\&lt;Loại máy&gt;\</code>:
-            <code>ZIP_GOC\</code> (lưu file <code>.zip</code> mới nhất để đối chiếu độc lập),
-            <code>DA_GIAI_NEN\</code> (lưu bản đã xả nén),
-            <code>OLD\</code> (tự cất bản cũ cùng họ khi nhập bản mới).</li>
-        </ul>
+        <h2 id="vi-update">6. Cập nhật phần mềm và cách cất file trên kho</h2>
+        <p>Mỗi lần mở phần mềm (và cứ mỗi 30 phút sau đó), máy sẽ tự kiểm tra xem trên thư mục chia sẻ nội bộ có bản mới chưa. Khi có bản mới, nút <strong>Kiểm tra cập nhật</strong> ở thanh trên cùng đổi sang màu xanh lá. Bạn bấm vào, phần mềm chỉ tải những file thay đổi về nên rất nhanh, tự kiểm tra an toàn rồi mới khởi động lại. Nếu bạn đang chạy Format, Copy hoặc Kiểm tra USB thì phần mềm sẽ chặn khởi động lại để khỏi làm hỏng USB.</p>
+        <p>Trên kho <code>\\server\share\(WARNING) SOFT\&lt;Loại máy&gt;\</code>, mỗi thư mục loại máy được chia sẵn thành 3 thư mục con: <code>ZIP_GOC\</code> giữ file <code>.zip</code> mới nhất để bên Văn phòng đối chiếu độc lập, <code>DA_GIAI_NEN\</code> chứa bản đã giải nén và <code>OLD\</code> tự động cất các bản cũ khi có bản mới đưa vào.</p>
       </section>
 
       <!-- ==================== CHINESE ==================== -->
       <section class="lang-section" id="lang-zh" data-lang="zh">
-        <h1>USB 软件复制与核对工具 使用说明书 (v7.0.2)</h1>
+        <h1>USB 软件复制与核对工具 使用说明书 (v7.0.3)</h1>
         <p>本工具整合了原有的 <code>CopySoftUSB v6.5</code>（工程技术）与 <code>CompareSoft v1.5</code>（管理组核对）。随时可点击右上角 <strong>使用说明 (F1)</strong> 或按 <strong>F1</strong> 打开。</p>
         <h2>1. 角色自动分流</h2>
         <ul>
@@ -597,7 +597,7 @@
 
       <!-- ==================== ENGLISH ==================== -->
       <section class="lang-section" id="lang-en" data-lang="en">
-        <h1>USB Software Manager v7.0.2 User Guide</h1>
+        <h1>USB Software Manager v7.0.3 User Guide</h1>
         <p>This app unifies <code>CopySoftUSB v6.5</code> (Engineering) and <code>CompareSoft v1.5</code> (Office Management). Press <strong>F1</strong> or click <strong>User Guide (F1)</strong> at any time to reopen this guide.</p>
         <h2>1. Automatic Role Routing</h2>
         <ul>
@@ -622,7 +622,7 @@
 
       <!-- ==================== JAPANESE ==================== -->
       <section class="lang-section" id="lang-ja" data-lang="ja">
-        <h1>USB ソフトコピー・照合ツール 使い方ガイド (v7.0.2)</h1>
+        <h1>USB ソフトコピー・照合ツール 使い方ガイド (v7.0.3)</h1>
         <p>本ツールは <code>CopySoftUSB v6.5</code>（技術担当）と <code>CompareSoft v1.5</code>（管理係）を統合したアプリです。画面右上の <strong>使い方ガイド (F1)</strong> または <strong>F1</strong> キーでいつでも開けます。</p>
         <h2>1. アカウント別の自動画面切替</h2>
         <ul>
@@ -650,109 +650,112 @@
 <script>
 const SCENARIOS = [
   {
-    roleTag: "[Kỹ thuật]",
+    mode: "tech",
+    userHtml: "<b>VN990002</b> | KTCT Cơ 2 [Kỹ thuật]",
     bannerMode: "idle",
     steps: [
       {
-        title: "Bước 1: Nhập & giải nén file .zip vừa tải từ Box",
-        body: "Nếu tải thủ công file .zip về Downloads, bấm nút 'Nhập & Giải nén ZIP mới' để kiểm tra CRC, tự chia về đúng loại máy (giữ .zip gốc ở ZIP_GOC\\, cất bản cũ vào OLD\\) và điền sẵn danh sách phần mềm.",
+        title: "Bước 1: Nhập file .zip vừa tải từ Box",
+        body: "Nếu bạn tải tay file .zip về Downloads, bấm nút 'Nhập & Giải nén ZIP mới' để phần mềm bỏ file hỏng, tự xếp đúng thư mục loại máy (giữ .zip gốc ở ZIP_GOC\\, cất bản cũ sang OLD\\) và điền sẵn danh sách.",
         focus: "mBtnZip", cursor: [38, 72], banner: "Bước 1: Nhập file .zip mới hoặc chọn file .txt hướng xuất",
         stepStates: ["", "", "", ""], usbs: ["Sẵn sàng", "Sẵn sàng", "Sẵn sàng"]
       },
       {
-        title: "Bước 2: Chọn loại máy và nạp danh sách hướng xuất (.txt)",
-        body: "Kiểm tra đúng Loại máy (ví dụ Polaris) và file .txt hướng xuất. Nếu đã có sẵn .zip trong kho thì không cần giải nén trước, phần mềm tự xả nén tạm khi copy.",
+        title: "Bước 2: Chọn loại máy và nạp danh sách (.txt)",
+        body: "Chọn đúng loại máy (ví dụ Polaris) và file .txt hướng xuất. Nếu trong kho đã có sẵn .zip thì khỏi cần giải nén trước, bấm chép là phần mềm tự lấy file trong đó.",
         focus: "mPanelLeft", cursor: [26, 52], banner: "Đã nạp 3 mã phần mềm của Polaris",
         stepStates: ["", "", "", ""], usbs: ["Sẵn sàng", "Sẵn sàng", "Sẵn sàng"]
       },
       {
-        title: "Bước 3: Cắm dàn USB vào Hub và tích chọn",
-        body: "Cắm đồng loạt các USB vào Hub, bảng bên phải tự nhận diện. Đảm bảo giữ nguyên tích 'Tự ngắt kết nối an toàn' và 'Đối chiếu SHA-256'.",
-        focus: "mPanelRight", cursor: [72, 49], banner: "Phát hiện 3 USB trên Hub, sẵn sàng chạy 4 bước",
+        title: "Bước 3: Cắm dàn USB vào Hub",
+        body: "Cắm đồng loạt các USB vào Hub là bảng bên phải tự nhận diện. Để tích cả 2 ô tự ngắt an toàn và kiểm tra kỹ nội dung từng file.",
+        focus: "mPanelRight", cursor: [72, 49], banner: "Thấy 3 USB trên Hub, sẵn sàng chạy 4 bước",
         stepStates: ["", "", "", ""], usbs: ["Đã chọn", "Đã chọn", "Đã chọn"]
       },
       {
-        title: "Bước 4: Bấm 1 nút duy nhất để chạy liền 4 bước",
-        body: "Bấm 'FORMAT, COPY & KIỂM TRA USB'. Khi băng trên chuyển màu ĐỎ, tuyệt đối không rút USB cho đến khi format, copy, kiểm tra SHA-256 và ngắt USB xong.",
+        title: "Bước 4: Bấm 1 nút chạy liền 4 việc",
+        body: "Bấm 'FORMAT, COPY & KIỂM TRA USB'. Lúc băng trên đổi sang màu ĐỎ thì đừng rút USB cho tới khi máy format, copy, kiểm tra lại và ngắt USB xong.",
         focus: "mBtnRun", cursor: [25, 88], banner: "ĐANG XỬ LÝ & NGẮT KẾT NỐI: TUYỆT ĐỐI CHƯA RÚT USB",
         bannerMode: "busy", stepStates: ["done", "done", "active", ""], usbs: ["Đang kiểm tra...", "Đang kiểm tra...", "Đang kiểm tra..."]
       },
       {
         title: "Bước 5: Băng xanh lá báo OK, rút USB bàn giao",
-        body: "Khi cả 4 bước chuyển xanh lá và băng thông báo báo ĐƯỢC PHÉP RÚT USB, bạn rút toàn bộ USB ra chuyển cho nhóm Quản lý KTCT kiểm tra chéo.",
+        body: "Khi cả 4 ô đổi xanh lá và băng trên báo ĐƯỢC PHÉP RÚT USB, bạn rút hết USB ra đưa nhóm Quản lý KTCT kiểm tra lại.",
         focus: "mBanner", cursor: [50, 22], banner: "ĐÃ NGẮT KẾT NỐI AN TOÀN: ĐƯỢC PHÉP RÚT USB",
         bannerMode: "safe", stepStates: ["done", "done", "done", "done"], usbs: ["OK (Đã ngắt)", "OK (Đã ngắt)", "OK (Đã ngắt)"]
       }
     ]
   },
   {
-    roleTag: "[Quản lý KTCT - Chỉ đọc]",
+    mode: "office",
+    userHtml: "<b>VN990001</b> | Quản lý KTCT [Quản lý KTCT]",
     bannerMode: "readonly",
     steps: [
       {
-        title: "Bước 1: Tài khoản Văn phòng tự mở chế độ chỉ đọc",
-        body: "Nhóm Quản lý KTCT (1412000039) không cần chọn vai trò. Phần mềm tự khóa toàn bộ chức năng Format và ghi đè để giữ tính khách quan.",
-        focus: "mBanner", cursor: [50, 22], banner: "CHẾ ĐỘ KIỂM TRA ĐỘC LẬP: CHỈ ĐỌC USB (ĐÃ KHÓA FORMAT VÀ GHI ĐÈ)",
+        title: "Bước 1: Không có nút Format hay ghi đè",
+        body: "Tài khoản Quản lý KTCT (1412000039) mở thẳng màn hình chỉ đọc 3 tab này. Phần mềm không hiện nút Format, không hiện nút Nhập ZIP và không có lệnh ghi nào vào USB nên không bao giờ sợ mất dữ liệu đã chép.",
+        focus: "mBanner", cursor: [50, 22], banner: "CHẾ ĐỘ CHỈ ĐỌC USB: KHÔNG CÓ NÚT FORMAT HAY GHI ĐÈ (AN TOÀN DỮ LIỆU)",
         bannerMode: "readonly", stepStates: ["", "", "", ""], usbs: ["Chỉ đọc", "Chỉ đọc", "Chỉ đọc"]
       },
       {
         title: "Bước 2: Chọn đúng loại máy và file .txt như phiếu giao",
-        body: "Phần mềm sẽ tự lấy file .zip gốc trong ZIP_GOC\\ để đối chiếu độc lập, không dùng thư mục giải nén của bên Kỹ thuật.",
-        focus: "mPanelLeft", cursor: [26, 48], banner: "CHẾ ĐỘ KIỂM TRA ĐỘC LẬP: CHỈ ĐỌC USB",
+        body: "Phần mềm tự mở file .zip gốc trong ZIP_GOC\\ để so sánh, không phụ thuộc thư mục bên Kỹ thuật đã giải nén.",
+        focus: "mPanelLeft", cursor: [26, 52], banner: "CHẾ ĐỘ CHỈ ĐỌC USB: KHÔNG CÓ NÚT FORMAT HAY GHI ĐÈ",
         bannerMode: "readonly", stepStates: ["", "", "", ""], usbs: ["Chỉ đọc", "Chỉ đọc", "Chỉ đọc"]
       },
       {
-        title: "Bước 3: Cắm USB nhận từ Kỹ thuật vào Hub",
-        body: "Toàn bộ USB cắm qua Hub được liệt kê kèm dung lượng và mã serial để dễ đối chiếu khi phát hiện ổ bị NG.",
-        focus: "mPanelRight", cursor: [72, 48], banner: "Đã nhận 3 USB cần kiểm tra độc lập",
-        bannerMode: "readonly", stepStates: ["", "", "", ""], usbs: ["Chờ check", "Chờ check", "Chờ check"]
+        title: "Bước 3: Cắm dàn USB nhận từ Kỹ thuật vào Hub",
+        body: "Mọi ổ USB cắm qua Hub hiện đủ dung lượng và mã serial để dễ tìm đúng ổ nào bị lỗi nếu có báo NG.",
+        focus: "mPanelRight", cursor: [72, 52], banner: "Đã nhận 3 USB cần kiểm tra (chế độ chỉ đọc)",
+        bannerMode: "readonly", stepStates: ["", "", "", ""], usbs: ["Chờ kiểm tra", "Chờ kiểm tra", "Chờ kiểm tra"]
       },
       {
-        title: "Bước 4: Chạy kiểm tra SHA-256 từng file",
-        body: "Bấm nút kiểm tra để đọc toàn bộ file trên từng USB so với bản gốc từ file .zip trong kho (WARNING) SOFT.",
-        focus: "mBtnRun", cursor: [26, 88], banner: "ĐANG ĐỐI CHIẾU SHA-256 VỚI FILE .ZIP GỐC...",
-        bannerMode: "busy", stepStates: ["done", "done", "active", ""], usbs: ["OK", "NG (thiếu 1)", "OK"]
+        title: "Bước 4: Bấm nút Bắt đầu kiểm tra",
+        body: "Nút xanh ngọc chỉ đọc từng file trên USB rồi so với file .zip gốc trong kho (WARNING) SOFT. Không xóa hay sửa bất cứ file nào trên USB.",
+        focus: "mBtnRun", cursor: [50, 88], banner: "ĐANG ĐỌC KIỂM TRA USB SO VỚI FILE .ZIP GỐC...",
+        bannerMode: "busy", stepStates: ["", "", "", ""], usbs: ["OK", "NG (thiếu 1 file)", "OK"]
       },
       {
-        title: "Bước 5: Xem kết quả OK/NG và lưu lịch sử",
-        body: "Ổ OK tự ngắt an toàn để giao xuống chuyền; ổ NG hiện rõ tên file thiếu hoặc lệch dung lượng để trả lại Kỹ thuật xử lý.",
-        focus: "mBtnHist", cursor: [66, 9], banner: "Hoàn tất kiểm tra: 2 OK, 1 NG (đã lưu lịch sử)",
-        bannerMode: "safe", stepStates: ["done", "done", "done", "done"], usbs: ["OK (Đã ngắt)", "NG (Xem log)", "OK (Đã ngắt)"]
+        title: "Bước 5: Xem ổ OK/NG rồi rút USB",
+        body: "Ổ OK tự ngắt an toàn để đưa xuống chuyền. Ổ NG hiện rõ tên file thiếu hoặc lệch dung lượng để trả lại bên Kỹ thuật xử lý.",
+        focus: "mBtnHist", cursor: [66, 9], banner: "Kiểm tra xong: 2 OK, 1 NG (đã lưu lịch sử)",
+        bannerMode: "safe", stepStates: ["", "", "", ""], usbs: ["OK (Đã ngắt)", "NG (Xem chi tiết)", "OK (Đã ngắt)"]
       }
     ]
   },
   {
-    roleTag: "[Kỹ thuật]",
+    mode: "tech",
+    userHtml: "<b>VN990002</b> | KTCT Cơ 2 [Kỹ thuật]",
     bannerMode: "idle",
     steps: [
       {
-        title: "Tình huống 1: Có 1 USB bị NG khi copy qua Hub nhiều cổng",
-        body: "Giả sử Hub có 3 USB nhưng ổ F:\\ bị lỏng hoặc chậm báo NG. Hai ổ E:\\ và G:\\ đạt OK đã được ngắt kết nối an toàn.",
+        title: "Tình huống 1: Có 1 ổ USB bị lỗi khi chép nhiều ổ",
+        body: "Ví dụ cắm 3 ổ mà ổ F:\\ bị lỏng hoặc chậm nên báo NG. Hai ổ E:\\ và G:\\ đạt OK đã được ngắt kết nối an toàn sẵn.",
         focus: "mPanelRight", cursor: [72, 52], banner: "CÓ USB CHƯA ĐẠT (NG): XEM CHI TIẾT BÊN DƯỚI",
-        bannerMode: "busy", stepStates: ["done", "done", "active", ""], usbs: ["OK (Đã ngắt)", "NG (Sai SHA)", "OK (Đã ngắt)"]
+        bannerMode: "busy", stepStates: ["done", "done", "active", ""], usbs: ["OK (Đã ngắt)", "NG (Lỗi file)", "OK (Đã ngắt)"]
       },
       {
         title: "Bước 2: Bấm 'Chép lại riêng USB lỗi'",
-        body: "Rút 2 ổ OK ra, cắm lại hoặc thay ổ F:\\ mới rồi bấm nút này. Chương trình chỉ chạy lại riêng ổ lỗi, tiết kiệm thời gian.",
+        body: "Rút 2 ổ OK ra, cắm chặt lại hoặc thay ổ F:\\ mới rồi bấm nút này. Phần mềm chỉ chép lại riêng ổ lỗi đó.",
         focus: "mBtnRetry", cursor: [56, 88], banner: "Đang chép lại riêng ổ F:\\...",
         bannerMode: "busy", stepStates: ["done", "active", "", ""], usbs: ["Đã rút", "Đang chép...", "Đã rút"]
       },
       {
-        title: "Tình huống 2: Phát gấp ngoài giờ khi chưa có nhóm Văn phòng",
-        body: "Bấm nút màu cam 'Kiểm tra gấp (Thay Văn phòng)', chọn lý do phát gấp và tích xác nhận chịu trách nhiệm.",
-        focus: "mBtnUrgent", cursor: [82, 88], banner: "Đang chạy kiểm tra gấp từ file .zip gốc...",
+        title: "Tình huống 2: Phát gấp ngoài giờ chưa có nhóm Văn phòng",
+        body: "Bấm nút màu cam 'Kiểm tra gấp (Thay Văn phòng)', chọn lý do và tích xác nhận trách nhiệm trước khi chạy.",
+        focus: "mBtnUrgent", cursor: [82, 88], banner: "Đang kiểm tra gấp từ file .zip gốc...",
         bannerMode: "idle", stepStates: ["done", "done", "active", ""], usbs: ["Đã rút", "OK (Gấp)", "Đã rút"]
       },
       {
-        title: "Bước 4: Tự gửi email Outlook và lưu vết lịch sử",
-        body: "Sau khi xong, phần mềm tự gửi email thông báo cho nhóm Quản lý KTCT và lưu toàn bộ chi tiết vào mục 'Lịch sử kiểm tra'.",
-        focus: "mBtnHist", cursor: [66, 9], banner: "ĐÃ NGẮT AN TOÀN & GỬI EMAIL BÁO CÁO QUẢN LÝ KTCT",
+        title: "Bước 4: Tự gửi mail Outlook và lưu lịch sử",
+        body: "Kiểm tra xong, phần mềm tự gửi mail báo nhóm Quản lý KTCT và lưu chi tiết vào mục 'Lịch sử kiểm tra'.",
+        focus: "mBtnHist", cursor: [66, 9], banner: "ĐÃ NGẮT AN TOÀN & GỬI MAIL BÁO QUẢN LÝ KTCT",
         bannerMode: "safe", stepStates: ["done", "done", "done", "done"], usbs: ["OK", "OK (Đã báo mail)", "OK"]
       },
       {
-        title: "Mẹo cuối: Luôn cập nhật nhẹ & nhấn F1 khi cần",
-        body: "Bấm 'Kiểm tra cập nhật' để nhận bản vá nhỏ (.mpdelta) hoặc nhấn F1 bất cứ lúc nào để mở lại sổ tay này.",
-        focus: "mBtnHelp", cursor: [89, 9], banner: "Sẵn sàng cho đợt phát hành phần mềm tiếp theo!",
+        title: "Lưu ý nhỏ: Cập nhật và phím F1",
+        body: "Lúc có bản mới thì bấm 'Kiểm tra cập nhật' trên thanh trên cùng. Quên cách làm thì nhấn F1 mở lại trang này.",
+        focus: "mBtnHelp", cursor: [89, 9], banner: "Sẵn sàng cho lần chép phần mềm tiếp theo!",
         bannerMode: "safe", stepStates: ["done", "done", "done", "done"], usbs: ["OK", "OK", "OK"]
       }
     ]
@@ -776,13 +779,29 @@ function renderDots() {
 function renderSim() {
   const sc = SCENARIOS[curScenario];
   const st = sc.steps[curStep];
+  const isOffice = sc.mode === "office";
   document.querySelectorAll(".sim-tab").forEach((t, i) => t.classList.toggle("active", i === curScenario));
   document.querySelectorAll(".sim-focus").forEach(el => el.classList.remove("sim-focus"));
 
-  document.getElementById("mockRoleTag").textContent = sc.roleTag;
+  document.getElementById("mockUserLine").innerHTML = sc.userHtml;
   const banner = document.getElementById("mBanner");
   banner.textContent = st.banner;
   banner.className = "mock-banner " + (st.bannerMode || sc.bannerMode || "");
+
+  document.getElementById("mSteps").style.display = isOffice ? "none" : "grid";
+  document.getElementById("mOfficeTabs").style.display = isOffice ? "flex" : "none";
+  document.getElementById("mBtnZip").style.display = isOffice ? "none" : "inline-block";
+  document.getElementById("mBtnRetry").style.display = isOffice ? "none" : "inline-block";
+  document.getElementById("mBtnUrgent").style.display = isOffice ? "none" : "inline-block";
+
+  const runBtn = document.getElementById("mBtnRun");
+  if (isOffice) {
+    runBtn.className = "mock-btn office";
+    runBtn.textContent = "BẮT ĐẦU KIỂM TRA & NGẮT USB AN TOÀN";
+  } else {
+    runBtn.className = "mock-btn primary";
+    runBtn.textContent = "FORMAT, COPY & KIỂM TRA USB";
+  }
 
   for (let i = 0; i < 4; i++) {
     const el = document.getElementById("mSt" + (i + 1));
@@ -849,6 +868,11 @@ function setRole(role) {
     const show = role === "all" || role === "admin" || allowed.includes(role);
     el.classList.toggle("role-hidden", !show);
   });
+  if (role === "office") {
+    selectScenario(1);
+  } else if (role === "tech" && curScenario === 1) {
+    selectScenario(0);
+  }
 }
 
 function filterToc() {
@@ -866,7 +890,10 @@ window.addEventListener("DOMContentLoaded", () => {
   setLang(lang);
   setRole(role);
   renderSim();
-  if (role === "office") selectScenario(1);
+  if (params.has("sc")) {
+    const scIdx = Number(params.get("sc"));
+    if ([0, 1, 2].includes(scIdx)) selectScenario(scIdx);
+  }
 });
 </script>
 </body>

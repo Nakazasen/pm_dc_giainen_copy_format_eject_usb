@@ -278,7 +278,7 @@ class UpdateDeliveryService:
             except Exception as exc:
                 logger.warning("Could not read override sources %s: %s", ov_file, exc)
 
-        combined = (override_sources + base_sources) if override_applied else base_sources
+        combined = override_sources if override_applied else base_sources
         config["sources"] = _dedupe_sources(combined)
         return config
 

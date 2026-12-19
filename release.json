@@ -1,10 +1,10 @@
 {
   "name": "USBSoftManager",
-  "version": "7.0.2",
+  "version": "7.0.3",
   "channel": "stable",
   "policy": "HASH_ONLY_LAN",
   "database_schema": 1,
   "min_app_version": "7.0.0",
   "min_launcher_version": "1.0.0",
-  "notes": "Phiên bản 7.0.2: (1) Bổ sung sổ tay hướng dẫn tương tác trực quan HUONG_DAN_SU_DUNG.html (nút Hướng dẫn (F1) nổi bật trên thanh trên, hỗ trợ 4 ngôn ngữ VI/ZH/EN/JA, lọc theo vai trò và mô phỏng từng bước tự chạy như video cho 3 tình huống thực tế); (2) Ghi rõ 3 bước thao tác ngay trên băng thông báo chính và thêm chú thích giải nghĩa khi rê chuột lên từng nút bấm."
+  "notes": "Phiên bản 7.0.3: Sửa hình minh họa màn hình Quản lý KTCT trong hướng dẫn (ẩn hoàn toàn nút Format/Copy, chỉ hiện đúng giao diện chỉ đọc 3 tab và nút Bắt đầu kiểm tra) và viết lại hướng dẫn, chú thích nút bấm bằng lời dễ hiểu, không dùng thuật ngữ kỹ thuật."
 }

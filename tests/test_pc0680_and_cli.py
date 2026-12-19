@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import zipfile
 
 import openpyxl
@@ -150,8 +151,25 @@ def test_gui_role_routing_offscreen(tmp_path, monkeypatch):
     assert guide_path is not None and guide_path.is_file()
     assert guide_path.stat().st_size < 250_000
     guide_html = guide_path.read_text(encoding="utf-8")
-    for marker in ("lang-vi", "lang-zh", "lang-en", "lang-ja", "sim-box", "togglePlay"):
+    for marker in (
+        "lang-vi",
+        "lang-zh",
+        "lang-en",
+        "lang-ja",
+        "sim-box",
+        "togglePlay",
+        "mOfficeTabs",
+        "BẮT ĐẦU KIỂM TRA & NGẮT USB AN TOÀN",
+        'mode: "office"',
+    ):
         assert marker in guide_html
+    assert "\u2014" not in guide_html
+    assert "\u2013" not in guide_html
+    emp_ids = {m.upper() for m in re.findall(r"\bT?VN\d{6}\b", guide_html, re.IGNORECASE)}
+    assert emp_ids <= {"VN990001", "VN990002", "VN990003"}
+    unc_hosts = {m.lower() for m in re.findall(r"\\\\[A-Za-z0-9][A-Za-z0-9_.-]*", guide_html)}
+    assert unc_hosts <= {r"\\server"}
+    assert ".local" not in guide_html.lower()
     from gui.dialogs import ZipExtractDialog
     dlg = ZipExtractDialog(w_tech, warning_soft_root=str(tmp_path), machine_names=["Polaris", "Virgo2"], lang="vi")
     assert dlg.rb_vault.isChecked()

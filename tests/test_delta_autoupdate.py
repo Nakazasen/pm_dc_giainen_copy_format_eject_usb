@@ -35,6 +35,14 @@ from services.update_security import (  # noqa: E402
 from services.updater import resolve_relaunch_command  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _isolate_live_nas_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Prevent unit tests from probing live corporate LAN NAS or host ProgramData."""
+    monkeypatch.setattr(app_config, "SHARED_APP_DATA_DIR", "")
+    monkeypatch.setattr(app_config, "UPDATE_FOLDERS", [])
+    monkeypatch.setenv("PROGRAMDATA", str(tmp_path / "_programdata"))
+
+
 def _build_synthetic_bundle(
     root: Path,
     version: str,

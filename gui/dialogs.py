@@ -426,7 +426,7 @@ class ZipExtractDialog(QDialog):
             )
         if rep.corrupt_zips:
             lines.append(
-                f"File .zip lỗi CRC ({len(rep.corrupt_zips)} file): " + ", ".join(rep.corrupt_zips[:8])
+                f"File .zip bị hỏng, không mở được ({len(rep.corrupt_zips)} file): " + ", ".join(rep.corrupt_zips[:8])
             )
 
         msg = "\n".join(lines) or "Không có file nào được xử lý."
