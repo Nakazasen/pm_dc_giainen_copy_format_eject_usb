@@ -111,6 +111,16 @@ def test_machine_catalog_classification(tmp_path):
 def test_discover_shipment_txt_skips_old_and_extracted_list(tmp_path):
     (tmp_path / "OLD").mkdir()
     (tmp_path / "OLD" / "old_list.txt").write_text("X", encoding="utf-8")
+    (tmp_path / "1.old").mkdir()
+    (tmp_path / "1.old" / "legacy.txt").write_text("X", encoding="utf-8")
+    (tmp_path / "factoryRelease" / "dataFile").mkdir(parents=True)
+    (tmp_path / "factoryRelease" / "dataFile" / "noise.txt").write_text("X", encoding="utf-8")
+    (tmp_path / "STRESS TEST" / "rebootchk").mkdir(parents=True)
+    (tmp_path / "STRESS TEST" / "rebootchk" / "blacklist.txt").write_text("X", encoding="utf-8")
+    (tmp_path / "CommTalk").mkdir()
+    (tmp_path / "CommTalk" / "Errors.txt").write_text("X", encoding="utf-8")
+    (tmp_path / "SC4N_81BR.001.001").mkdir()
+    (tmp_path / "SC4N_81BR.001.001" / "notes.txt").write_text("X", encoding="utf-8")
     (tmp_path / "ten_folder_soft_da_giai_nen.txt").write_text("Y", encoding="utf-8")
     (tmp_path / "C42_2US0.txt").write_text("SC4N_S000.D01.004", encoding="utf-8")
     sub = tmp_path / "HUONG_XUAT"

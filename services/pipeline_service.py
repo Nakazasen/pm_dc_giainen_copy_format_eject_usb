@@ -49,6 +49,8 @@ class IndependentCheckResult:
     ejected_drives: List[str] = field(default_factory=list)
     eject_failed_drives: List[str] = field(default_factory=list)
     aborted_reason: str = ""
+    used_folder_fallback: List[str] = field(default_factory=list)
+    fallback_warning: str = ""
 
     @property
     def all_ok(self) -> bool:
@@ -174,12 +176,13 @@ def run_independent_usb_check(
     usb_drives: List[str],
     auto_eject: bool = True,
     check_hash: bool = True,
+    require_zip: bool = False,
     step_cb: StepCB = None,
     progress_cb: ProgressCB = None,
     verify_fn: Callable[..., Dict[str, CompareReport]] = verify_usbs_against_reference,
     eject_fn: Callable[[str], bool] = eject_usb_drive,
 ) -> IndependentCheckResult:
-    """Strictly read-only USB check rebuilding reference directly from original .zip files."""
+    """Strictly read-only USB check preferring original .zip files with folder fallback for legacy models."""
     if not usb_drives:
         return IndependentCheckResult(stage=StageResult(staging_dir=""), aborted_reason="Chưa chọn ổ USB nào.")
     if not software_list:
@@ -188,23 +191,28 @@ def run_independent_usb_check(
     temp_ref = tempfile.mkdtemp(prefix="usb_soft_verify_ref_")
     try:
         if step_cb:
-            step_cb(1, "Đang giải nén tạm bộ chuẩn từ file .zip gốc...")
+            step_cb(1, "Đang chuẩn bị bộ chuẩn từ kho phần mềm...")
         if progress_cb:
-            progress_cb(20, "Đang chuẩn bị dữ liệu đối chiếu từ kho .zip...")
+            progress_cb(20, "Đang chuẩn bị dữ liệu đối chiếu...")
         stage = resolve_and_stage_packages(
             source_root,
             software_list,
             temp_ref,
             prefer_zip=True,
-            require_zip=True,
+            require_zip=require_zip,
         )
         if stage.missing_items:
+            prefix = (
+                "Thiếu file .zip gốc để đối chiếu độc lập: "
+                if require_zip
+                else "Không tìm thấy gói phần mềm để kiểm tra: "
+            )
             return IndependentCheckResult(
                 stage=stage,
-                aborted_reason="Thiếu file .zip gốc để đối chiếu độc lập: " + ", ".join(stage.missing_items),
+                aborted_reason=prefix + ", ".join(stage.missing_items),
             )
         if not stage.staged_files:
-            return IndependentCheckResult(stage=stage, aborted_reason="Không tìm thấy file nào trong gói .zip gốc.")
+            return IndependentCheckResult(stage=stage, aborted_reason="Không tìm thấy file nào trong gói nguồn.")
 
         if step_cb:
             step_cb(2, "Đang đọc và đối chiếu từng USB (chỉ đọc)...")
@@ -213,6 +221,12 @@ def run_independent_usb_check(
         reports = verify_fn(usb_drives, temp_ref, check_hash=check_hash)
 
         res = IndependentCheckResult(stage=stage, reports=reports)
+        if stage.folder_fallback_items:
+            res.used_folder_fallback = list(stage.folder_fallback_items)
+            res.fallback_warning = (
+                "Lưu ý: Dòng máy này không còn file .zip gốc trên kho nên đã đối chiếu từ thư mục giải nén sẵn cho: "
+                + ", ".join(stage.folder_fallback_items)
+            )
         if auto_eject:
             ok_drives = [drv for drv in usb_drives if (reports.get(drv) is not None and reports[drv].is_ok)]
             if ok_drives:

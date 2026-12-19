@@ -126,3 +126,25 @@ def test_fat32_case_insensitive_filename_compare(tmp_path):
     (usb / "es_skip.on").write_bytes(b"SKIP")
     rep = compare_folders_once(str(usb), str(ref), check_hash=True)
     assert rep.is_ok is True
+
+
+def test_dot_old_dir_ignored_and_folder_fallback_tracked(tmp_path):
+    vault = tmp_path / "vault"
+    dot_old = vault / "1.old" / "SC4N_9999.001.001"
+    dot_old.mkdir(parents=True)
+    (dot_old / "old.bin").write_bytes(b"OLD")
+
+    active = vault / "SC4N_S000.D01.004"
+    active.mkdir(parents=True)
+    (active / "fw.bin").write_bytes(b"ACTIVE")
+
+    stage = resolve_and_stage_packages(
+        str(vault),
+        ["SC4N_9999.001.001", "SC4N_S000.D01.004"],
+        str(tmp_path / "stage"),
+        prefer_zip=True,
+        require_zip=False,
+    )
+    assert stage.missing_items == ["SC4N_9999.001.001"]
+    assert stage.folder_fallback_items == ["SC4N_S000.D01.004"]
+    assert "fw.bin" in stage.staged_files

@@ -27,6 +27,7 @@ class StageResult:
     missing_items: List[str] = field(default_factory=list)
     staged_files: List[str] = field(default_factory=list)
     collision_warnings: List[str] = field(default_factory=list)
+    folder_fallback_items: List[str] = field(default_factory=list)
 
     @property
     def is_complete(self) -> bool:
@@ -239,6 +240,12 @@ def _compile_term_matchers(term: str) -> List[re.Pattern[str]]:
     ]
 
 
+def is_ignored_search_dir(dir_name: str) -> bool:
+    """Return True for archived folders such as OLD or *.old (e.g. 1.old)."""
+    low = dir_name.strip().lower()
+    return low in IGNORED_SEARCH_DIRS or low.endswith(".old")
+
+
 def build_source_index(source_root: str) -> SourceIndex:
     """Walk source_root once via os.scandir, caching ES_SKIP.ON, .zip files, and folders."""
     index = SourceIndex(source_root=source_root)
@@ -260,7 +267,7 @@ def build_source_index(source_root: str) -> SourceIndex:
                 continue
 
             if is_dir:
-                if name_lower in IGNORED_SEARCH_DIRS:
+                if is_ignored_search_dir(entry.name):
                     continue
                 if not name_lower.endswith(".zip") and name_lower not in {"zip_goc", "da_giai_nen"}:
                     try:
@@ -434,6 +441,7 @@ def resolve_and_stage_packages(
                 copied_any = True
         if copied_any:
             result.matched_sources[term] = folder_hit
+            result.folder_fallback_items.append(term)
         else:
             result.missing_items.append(term)
 

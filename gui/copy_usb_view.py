@@ -353,6 +353,20 @@ class CopyUsbView(QWidget):
             self.software_edit.setPlainText("\n".join(dlg.extracted_codes))
 
     def refresh_usb_list(self) -> None:
+        prev_state: Dict[tuple[str, str], tuple[Qt.CheckState, str, object]] = {}
+        had_prior_rows = self.usb_table.rowCount() > 0
+        for r in range(self.usb_table.rowCount()):
+            d_it = self.usb_table.item(r, 0)
+            s_it = self.usb_table.item(r, 3)
+            st_it = self.usb_table.item(r, 4)
+            if d_it is not None:
+                key = (d_it.text().strip().upper(), s_it.text().strip() if s_it else "")
+                prev_state[key] = (
+                    d_it.checkState(),
+                    st_it.text() if st_it else "",
+                    st_it.foreground() if st_it else None,
+                )
+
         try:
             self._connected_drives = list_usb_drives()
         except Exception as exc:
@@ -361,14 +375,23 @@ class CopyUsbView(QWidget):
         self.usb_table.setRowCount(len(self._connected_drives))
         check_all = self.select_all_chk.isChecked()
         for row, info in enumerate(self._connected_drives):
+            key = (info.drive.strip().upper(), info.volume_serial.strip())
             chk_item = QTableWidgetItem(info.drive)
             chk_item.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsEnabled | Qt.ItemIsSelectable)
-            chk_item.setCheckState(Qt.Checked if check_all else Qt.Unchecked)
+            if key in prev_state:
+                prev_chk, prev_txt, prev_fg = prev_state[key]
+                chk_item.setCheckState(prev_chk)
+                st_item = QTableWidgetItem(prev_txt or "Sẵn sàng")
+                if prev_fg is not None:
+                    st_item.setForeground(prev_fg)
+            else:
+                chk_item.setCheckState(Qt.Checked if (had_prior_rows or check_all) else Qt.Unchecked)
+                st_item = QTableWidgetItem("Sẵn sàng")
             self.usb_table.setItem(row, 0, chk_item)
             self.usb_table.setItem(row, 1, QTableWidgetItem(info.label))
             self.usb_table.setItem(row, 2, QTableWidgetItem(info.size_display))
             self.usb_table.setItem(row, 3, QTableWidgetItem(info.volume_serial))
-            self.usb_table.setItem(row, 4, QTableWidgetItem("Sẵn sàng"))
+            self.usb_table.setItem(row, 4, st_item)
 
     def _toggle_all_usb(self, checked: bool) -> None:
         state = Qt.Checked if checked else Qt.Unchecked
@@ -616,6 +639,9 @@ class CopyUsbView(QWidget):
 
         usb_summary: Dict[str, str] = {}
         detail_lines: List[str] = []
+        if res.fallback_warning:
+            detail_lines.append(f"[LƯU Ý NGUỒN ĐỐI CHIẾU] {res.fallback_warning}")
+            detail_lines.append("")
         for drv, rep in res.reports.items():
             tag = "OK" if rep.is_ok else "NG"
             usb_summary[drv] = f"{tag} ({rep.count_target}/{rep.count_ref} file, {rep.size_target} bytes)"

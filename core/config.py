@@ -12,7 +12,7 @@ from typing import Any, List, Tuple
 
 APP_ID = "USBSoftManager"
 APP_NAME = "Phần mềm Copy & Kiểm tra Soft USB"
-APP_VERSION = "7.0.4"
+APP_VERSION = "7.0.5"
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 

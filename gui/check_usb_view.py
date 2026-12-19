@@ -391,6 +391,20 @@ class CheckUsbView(QWidget):
                 QMessageBox.critical(self, tr(self.lang, "msg_error"), str(exc))
 
     def refresh_usb_list(self) -> None:
+        prev_state: dict[tuple[str, str], tuple[Qt.CheckState, str, object]] = {}
+        had_prior_rows = self.usb_table.rowCount() > 0
+        for r in range(self.usb_table.rowCount()):
+            d_it = self.usb_table.item(r, 0)
+            s_it = self.usb_table.item(r, 3)
+            st_it = self.usb_table.item(r, 4)
+            if d_it is not None:
+                key = (d_it.text().strip().upper(), s_it.text().strip() if s_it else "")
+                prev_state[key] = (
+                    d_it.checkState(),
+                    st_it.text() if st_it else "",
+                    st_it.foreground() if st_it else None,
+                )
+
         try:
             self._connected_drives = list_usb_drives()
         except Exception:
@@ -398,14 +412,23 @@ class CheckUsbView(QWidget):
         self.usb_table.setRowCount(len(self._connected_drives))
         checked = self.select_all_chk.isChecked()
         for r, info in enumerate(self._connected_drives):
+            key = (info.drive.strip().upper(), info.volume_serial.strip())
             item = QTableWidgetItem(info.drive)
             item.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsEnabled | Qt.ItemIsSelectable)
-            item.setCheckState(Qt.Checked if checked else Qt.Unchecked)
+            if key in prev_state:
+                prev_chk, prev_txt, prev_fg = prev_state[key]
+                item.setCheckState(prev_chk)
+                st_item = QTableWidgetItem(prev_txt or "Chờ kiểm tra")
+                if prev_fg is not None:
+                    st_item.setForeground(prev_fg)
+            else:
+                item.setCheckState(Qt.Checked if (had_prior_rows or checked) else Qt.Unchecked)
+                st_item = QTableWidgetItem("Chờ kiểm tra")
             self.usb_table.setItem(r, 0, item)
             self.usb_table.setItem(r, 1, QTableWidgetItem(info.label))
             self.usb_table.setItem(r, 2, QTableWidgetItem(info.size_display))
             self.usb_table.setItem(r, 3, QTableWidgetItem(info.volume_serial))
-            self.usb_table.setItem(r, 4, QTableWidgetItem("Chờ kiểm tra"))
+            self.usb_table.setItem(r, 4, st_item)
 
     def _toggle_all_usb(self, checked: bool) -> None:
         state = Qt.Checked if checked else Qt.Unchecked
@@ -479,6 +502,9 @@ class CheckUsbView(QWidget):
             return
 
         lines: List[str] = []
+        if res.fallback_warning:
+            lines.append(f"[LƯU Ý NGUỒN ĐỐI CHIẾU] {res.fallback_warning}")
+            lines.append("")
         for drv, rep in res.reports.items():
             tag = "OK" if rep.is_ok else "NG"
             if rep.is_ok and drv in res.ejected_drives:
@@ -523,8 +549,13 @@ class CheckUsbView(QWidget):
             QMessageBox.warning(self, tr(self.lang, "msg_warn"), "Nhập đủ thư mục nguồn, thư mục đích và danh sách phần mềm.")
             return
         try:
-            stage = resolve_and_stage_packages(src, codes, dst, prefer_zip=True, require_zip=True)
+            stage = resolve_and_stage_packages(src, codes, dst, prefer_zip=True, require_zip=False)
             msg = f"Đã giải nén phẳng {len(stage.staged_files)} file vào:\n{dst}"
+            if stage.folder_fallback_items:
+                msg += (
+                    "\n\nLưu ý (lấy từ thư mục giải nén sẵn do không có file .zip gốc): "
+                    + ", ".join(stage.folder_fallback_items)
+                )
             if stage.missing_items:
                 msg += "\n\nKhông tìm thấy: " + ", ".join(stage.missing_items)
             if stage.collision_warnings:

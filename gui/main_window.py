@@ -278,6 +278,9 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, tr(self.lang, "msg_warn"), msg)
 
     def _refresh_active_usb_lists(self) -> None:
+        if self.is_usb_busy():
+            self._hotplug_timer.start(800)
+            return
         if self.copy_view:
             self.copy_view.refresh_usb_list()
         if self.check_view:

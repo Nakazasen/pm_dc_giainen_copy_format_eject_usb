@@ -100,13 +100,35 @@ def test_independent_check_requires_original_zip(tmp_path):
     folder.mkdir(parents=True)
     (folder / "fw.bin").write_bytes(b"NO_ZIP_ONLY_FOLDER")
 
-    res = run_independent_usb_check(
+    usb = tmp_path / "usb_match"
+    usb.mkdir()
+    (usb / "fw.bin").write_bytes(b"NO_ZIP_ONLY_FOLDER")
+
+    def fake_verify(drives, ref_dir, check_hash=True):
+        from services.folder_compare import compare_folders_once
+        return {d: compare_folders_once(str(usb), ref_dir, check_hash=check_hash) for d in drives}
+
+    # Default mode falls back to unpacked folder with explicit warning for legacy models
+    res_fb = run_independent_usb_check(
         source_root=str(vault),
         software_list=["SC4N_S000.D01.004"],
         usb_drives=["E:"],
+        auto_eject=False,
+        verify_fn=fake_verify,
     )
-    assert res.all_ok is False
-    assert "Thiếu file .zip gốc" in res.aborted_reason
+    assert res_fb.all_ok is True
+    assert res_fb.used_folder_fallback == ["SC4N_S000.D01.004"]
+    assert res_fb.fallback_warning
+
+    # Strict require_zip=True still blocks missing original .zip
+    res_strict = run_independent_usb_check(
+        source_root=str(vault),
+        software_list=["SC4N_S000.D01.004"],
+        usb_drives=["E:"],
+        require_zip=True,
+    )
+    assert res_strict.all_ok is False
+    assert "Thiếu file .zip gốc" in res_strict.aborted_reason
 
 
 def test_history_store_and_excel_export(tmp_path):

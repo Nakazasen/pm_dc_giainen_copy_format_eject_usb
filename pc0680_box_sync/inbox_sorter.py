@@ -169,7 +169,7 @@ def audit_warning_soft_vault(vault_root: str) -> Dict[str, object]:
     checked_txt = 0
 
     for mname in sorted(os.listdir(vault_root)):
-        if mname.lower() in ignore_dirs or mname.startswith("."):
+        if mname.lower() in ignore_dirs or mname.lower().endswith(".old") or mname.startswith("."):
             continue
         mpath = os.path.join(vault_root, mname)
         if not os.path.isdir(mpath):

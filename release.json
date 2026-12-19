@@ -1,10 +1,10 @@
 {
   "name": "USBSoftManager",
-  "version": "7.0.4",
+  "version": "7.0.5",
   "channel": "stable",
   "policy": "HASH_ONLY_LAN",
   "database_schema": 1,
   "min_app_version": "7.0.0",
   "min_launcher_version": "1.0.0",
-  "notes": "Phiên bản 7.0.4: (1) Khớp tên phần mềm chính xác hơn, ưu tiên bản khớp đúng tên trước bản _BOOTIN và chặn dòng chữ ngắn trong file .txt; (2) Phân biệt riêng gói thường và gói _BOOTIN khi nhập .zip vào kho, đồng thời bỏ lồng 2 lớp thư mục khi giải nén; (3) Tự ngắt kết nối an toàn các USB đã đạt OK ngay cả khi trên Hub có ổ bị lỗi; (4) Quét thư mục máy trên NAS chỉ 1 lượt giúp mở chép nhanh hơn nhiều lần; (5) Để trống nhãn USB khi format FAT32 giống bản v6.5 và không báo lỗi giả khi USB viết hoa/thường tên file."
+  "notes": "Phiên bản 7.0.5: (1) Hỗ trợ kiểm tra cho các dòng máy cũ không còn file .zip gốc trên kho (Libra, Libra2, 6th, 6th A3) bằng thư mục giải nén sẵn kèm dòng lưu ý rõ ràng; (2) Tạm hoãn quét lại USB khi đang Format/Copy/Ngắt kết nối và giữ nguyên kết quả OK/NG trên bảng khi rút cắm Hub; (3) Lọc sạch các file .txt nội bộ của bộ công cụ test trong danh sách hướng xuất; (4) Bỏ qua các thư mục lưu cũ có đuôi .old."
 }

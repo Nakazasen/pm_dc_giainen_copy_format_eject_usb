@@ -178,6 +178,46 @@ def test_gui_role_routing_offscreen(tmp_path, monkeypatch):
     dlg.close()
     for lang_idx in range(4):
         w_tech._on_lang_changed(lang_idx)
+
+    # Busy hotplug refresh guard & status/checkstate preservation by (drive, volume_serial)
+    from PyQt5.QtCore import Qt
+    from gui import copy_usb_view as copy_view_mod
+    from services.usb_manager import USBDriveInfo
+
+    usb_seq = [
+        [USBDriveInfo("E:", "U1", "FAT32", 1024, 512, "SER1"), USBDriveInfo("F:", "U2", "FAT32", 1024, 512, "SER2")],
+        [USBDriveInfo("E:", "U1", "FAT32", 1024, 512, "SER1"), USBDriveInfo("F:", "U2", "FAT32", 1024, 512, "SER2"), USBDriveInfo("G:", "U3", "FAT32", 1024, 512, "SER3")],
+    ]
+    calls = {"scan": 0}
+
+    def fake_list_usb():
+        idx = min(calls["scan"], len(usb_seq) - 1)
+        calls["scan"] += 1
+        return usb_seq[idx]
+
+    monkeypatch.setattr(copy_view_mod, "list_usb_drives", fake_list_usb)
+    w_tech.copy_view.refresh_usb_list()
+    assert w_tech.copy_view.usb_table.rowCount() == 2
+    w_tech.copy_view.usb_table.item(0, 0).setCheckState(Qt.Unchecked)
+    w_tech.copy_view._mark_drive_status("E:", "ĐẠT (OK)", True)
+    w_tech.copy_view._mark_drive_status("F:", "KHÔNG ĐẠT (NG)", False)
+
+    # When USB worker is busy, hotplug refresh must defer without scanning
+    monkeypatch.setattr(w_tech, "is_usb_busy", lambda: True)
+    prev_scans = calls["scan"]
+    w_tech._refresh_active_usb_lists()
+    assert calls["scan"] == prev_scans
+
+    # When idle, refresh preserves E:/F: states and auto-checks newly plugged G:
+    monkeypatch.setattr(w_tech, "is_usb_busy", lambda: False)
+    w_tech._refresh_active_usb_lists()
+    assert w_tech.copy_view.usb_table.rowCount() == 3
+    assert w_tech.copy_view.usb_table.item(0, 0).checkState() == Qt.Unchecked
+    assert w_tech.copy_view.usb_table.item(0, 4).text() == "ĐẠT (OK)"
+    assert w_tech.copy_view.usb_table.item(1, 0).checkState() == Qt.Checked
+    assert w_tech.copy_view.usb_table.item(1, 4).text() == "KHÔNG ĐẠT (NG)"
+    assert w_tech.copy_view.usb_table.item(2, 0).checkState() == Qt.Checked
+
     w_tech.close()
 
     # Admin view: both views & switcher

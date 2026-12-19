@@ -255,18 +255,45 @@ def list_machine_folders(
     return folders
 
 
+_SKIP_TXT_DIRS = {
+    "old",
+    "zip_goc",
+    "da_giai_nen",
+    "rebootchk",
+    "factoryrelease",
+    "commtalk",
+    "testsample",
+    "datafile",
+    "ctrlfile",
+    "stress test",
+    "street test",
+}
+_UNPACKED_FW_DIR_RE = re.compile(r"^[Ss]?[A-Za-z0-9]{3,4}_[A-Za-z0-9]{4}\.")
+_SKIP_TXT_FILES = {
+    "ten_folder_soft_da_giai_nen.txt",
+    "blacklist.txt",
+    "errors.txt",
+    "readme.txt",
+}
+
+
+def _is_skipped_txt_dir(dir_name: str) -> bool:
+    low = dir_name.strip().lower()
+    if low in _SKIP_TXT_DIRS or low.endswith(".old"):
+        return True
+    return bool(_UNPACKED_FW_DIR_RE.match(dir_name.strip()))
+
+
 def discover_shipment_txt_files(machine_folder: str) -> List[str]:
-    """Find shipment software list .txt files inside a machine folder (skipping OLD and extracted lists)."""
+    """Find shipment software list .txt files inside a machine folder (skipping OLD, tool dirs, and unpacked firmware)."""
     if not machine_folder or not os.path.isdir(machine_folder):
         return []
-    skip_dirs = {"old", "zip_goc", "da_giai_nen"}
-    skip_files = {"ten_folder_soft_da_giai_nen.txt"}
     found: List[str] = []
     try:
         for root, dirs, files in os.walk(machine_folder):
-            dirs[:] = [d for d in sorted(dirs) if d.lower() not in skip_dirs]
+            dirs[:] = [d for d in sorted(dirs) if not _is_skipped_txt_dir(d)]
             for fname in sorted(files):
-                if fname.lower().endswith(".txt") and fname.lower() not in skip_files:
+                if fname.lower().endswith(".txt") and fname.lower() not in _SKIP_TXT_FILES:
                     found.append(os.path.join(root, fname))
     except PermissionError:
         raise
