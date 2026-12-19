@@ -40,7 +40,7 @@ def _package_family_key(filename: str) -> str:
     m = _STD_FW_RE.fullmatch(stem)
     if m:
         model_tok, sub_tok, variant = m.group(1), m.group(2), m.group(3)
-        if len(model_tok) == 4 and model_tok.startswith("S"):
+        if len(model_tok) in (4, 5) and model_tok.startswith("S"):
             model_tok = model_tok[1:]
         base = f"{model_tok}_{sub_tok}"
         return f"{base}__{variant}" if variant else base
@@ -126,7 +126,12 @@ def sort_zip_files_into_vault(
     archive_superseded: bool = True,
 ) -> SortReport:
     """Classify selected .zip archives and copy/extract into <vault>/<Machine>/{ZIP_GOC,DA_GIAI_NEN}."""
-    cat = catalog or MachineCatalog()
+    if catalog is None:
+        cat = MachineCatalog(warning_soft_root=vault_root)
+        cat.ensure_loaded()
+    else:
+        cat = catalog
+        cat.ensure_loaded()
     report = SortReport()
     override = str(target_machine_override or "").strip()
     extracted_by_machine: Dict[str, List[str]] = {}

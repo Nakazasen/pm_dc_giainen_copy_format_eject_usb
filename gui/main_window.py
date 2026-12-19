@@ -27,6 +27,7 @@ from core.auth_roster import RosterManager, UserProfile
 from core.config import CURRENT_VERSION, PROJECT_ROOT, SHARED_APP_DATA_DIR, resolve_install_root
 from core.i18n import LANG_CODES, LANG_LABELS, tr
 from core.logger import get_resource_path
+from core.machine_catalog import MachineCatalog
 from core.worker import TaskWorker
 from gui.check_usb_view import CheckUsbView
 from gui.copy_usb_view import CopyUsbView
@@ -73,6 +74,7 @@ class MainWindow(QMainWindow):
         self,
         *,
         roster_manager: Optional[RosterManager] = None,
+        machine_catalog: Optional[MachineCatalog] = None,
         history_store: Optional[HistoryStore] = None,
         outlook_notifier: Optional[OutlookNotifier] = None,
         windows_username_override: Optional[str] = None,
@@ -83,6 +85,13 @@ class MainWindow(QMainWindow):
         self._windows_username_override = windows_username_override
         self.roster_manager = roster_manager or RosterManager()
         self.roster_manager.ensure_loaded()
+        if machine_catalog is not None:
+            self.machine_catalog = machine_catalog
+        elif roster_manager is None:
+            self.machine_catalog = MachineCatalog()
+        else:
+            self.machine_catalog = MachineCatalog(dict_excel_path="", cache_file="", warning_soft_root="")
+        self.machine_catalog.ensure_loaded()
         self.user: UserProfile = self.roster_manager.resolve_current_user(windows_username_override)
         self.history_store = history_store or HistoryStore()
         self.outlook_notifier = outlook_notifier or OutlookNotifier()
@@ -299,6 +308,10 @@ class MainWindow(QMainWindow):
 
     def _sync_roster(self) -> None:
         ok, msg = self.roster_manager.sync_from_excel()
+        if self.machine_catalog and self.machine_catalog.dict_excel_path:
+            _, mc_msg = self.machine_catalog.sync_from_excel()
+            if mc_msg:
+                msg = f"{msg}\n{mc_msg}"
         if ok:
             old_role = self.user.role
             self.user = self.roster_manager.resolve_current_user(self._windows_username_override)

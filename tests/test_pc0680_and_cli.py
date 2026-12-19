@@ -382,3 +382,140 @@ def test_inbox_sorter_protects_higher_and_txt_referenced_versions(tmp_path):
     assert (iris_zip_goc / "S2XC_81XM.004.613.zip").is_file()
     assert (iris_zip_goc / "S2XC_81XM.004.800.zip").is_file()
     assert (vault / "Iris" / "OLD" / "S2XC_81XM.004.706.zip").is_file()
+
+
+def test_normalize_family_preserves_new_vault_folders_and_df_order():
+    from core.machine_catalog import _normalize_family_to_folder
+
+    existing = ["Iris", "IrisExp", "Polaris", "Polaris2", "Virgo", "Virgo2", "DF", "IrisGSA"]
+    assert _normalize_family_to_folder("IrisExp", existing) == "IrisExp"
+    assert _normalize_family_to_folder("Iris Exp", existing) == "IrisExp"
+    assert _normalize_family_to_folder("Polaris2", existing) == "Polaris2"
+    assert _normalize_family_to_folder("IrisGSA", existing) == "IrisGSA"
+    assert _normalize_family_to_folder("VIRGO2", existing) == "Virgo2"
+    assert _normalize_family_to_folder("Iris 2024", existing) == "Iris"
+    assert _normalize_family_to_folder("Polaris Next", existing) == "Polaris"
+    assert _normalize_family_to_folder("DF IRIS", existing) == "DF"
+    assert _normalize_family_to_folder("DPIris", existing) == "Iris"
+
+
+def test_machine_catalog_dynamic_excel_sync_and_5char_s_prefix(tmp_path):
+    from pc0680_box_sync.inbox_sorter import _package_family_key
+
+    vault = tmp_path / "vault"
+    (vault / "Iris").mkdir(parents=True)
+    (vault / "DF").mkdir(parents=True)
+    (vault / "IrisExp").mkdir(parents=True)
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Master"
+    ws.append(["Tên máy", "Cột B", "Cột C", "Mã máy"])
+    ws.append(["DF IRIS", "", "", "03V8;03RV"])
+    ws.append(["Iris 2024", "", "", "0C2G"])
+    ws.append(["IrisGSA", "", "", "C2KA; C2SA"])
+    ws.append(["IrisExp", "", "", "C9EX; 0C9F"])
+    dict_xlsx = tmp_path / "file_loaimay_nhommail.xlsx"
+    wb.save(dict_xlsx)
+    wb.close()
+
+    cache_fp = str(tmp_path / "mc_dyn.json")
+    cat = MachineCatalog(dict_excel_path=str(dict_xlsx), cache_file=cache_fp, warning_soft_root=str(vault))
+    assert cat.ensure_loaded() is True
+    assert cat.classify_firmware_filename("SC2KA_S000.001.001.zip") == "Iris"
+    assert cat.classify_firmware_filename("C2KA_81VN.001.001.zip") == "Iris"
+    assert cat.classify_firmware_filename("SC9EX_S000.001.001.zip") == "IrisExp"
+    assert cat.classify_firmware_filename("S3V8_9200.006.001.zip") == "DF"
+    assert cat.classify_firmware_filename("D3V8_9200.006.001.zip") == "DF"
+    assert _package_family_key("SC2KA_S000.001.001.zip") == _package_family_key("C2KA_S000.001.002.zip")
+
+    # Adding IrisGSA folder dynamically without touching Excel triggers re-sync on ensure_loaded()
+    (vault / "IrisGSA").mkdir()
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+    _make_zip(inbox / "SC2KA_S000.001.001.zip", {"gsa.bin": b"GSA"})
+    cat2 = MachineCatalog(dict_excel_path=str(dict_xlsx), cache_file=cache_fp, warning_soft_root=str(vault))
+    rep = sort_zip_files_into_vault([str(inbox / "SC2KA_S000.001.001.zip")], str(vault), catalog=cat2)
+    assert len(rep.sorted_items) == 1
+    assert rep.sorted_items[0]["machine"] == "IrisGSA"
+    assert (vault / "IrisGSA" / "ZIP_GOC" / "SC2KA_S000.001.001.zip").is_file()
+
+
+def test_list_machine_folders_prioritize_exact_normalized_family(tmp_path):
+    from core.machine_catalog import list_machine_folders
+
+    for name in ("6th", "6th A3", "Alpha", "Iris", "IrisExp", "Polaris", "Polaris2", "Virgo", "Virgo2"):
+        (tmp_path / name).mkdir()
+
+    names_iris24 = [n for n, _ in list_machine_folders(str(tmp_path), prioritize_names=["Iris 2024"])]
+    assert names_iris24[0] == "Iris"
+    assert names_iris24.index("IrisExp") > names_iris24.index("Alpha")
+
+    names_irisexp = [n for n, _ in list_machine_folders(str(tmp_path), prioritize_names=["IrisExp"])]
+    assert names_irisexp[0] == "IrisExp"
+    assert names_irisexp.index("Iris") > names_irisexp.index("Alpha")
+
+    names_virgo2 = [n for n, _ in list_machine_folders(str(tmp_path), prioritize_names=["VIRGO2"])]
+    assert names_virgo2[0] == "Virgo2"
+    assert names_virgo2.index("Virgo") > names_virgo2.index("Alpha")
+
+    names_polaris = [n for n, _ in list_machine_folders(str(tmp_path), prioritize_names=["6th A4 Next"])]
+    assert names_polaris == ["Polaris", "6th", "6th A3", "Alpha", "Iris", "IrisExp", "Polaris2", "Virgo", "Virgo2"]
+
+
+def test_main_window_sync_roster_syncs_machine_catalog(tmp_path, monkeypatch):
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    from PyQt5.QtWidgets import QApplication, QMessageBox
+    from gui.main_window import MainWindow
+
+    _ = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(QMessageBox, "information", lambda *a, **k: None)
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a, **k: None)
+
+    vault = tmp_path / "vault"
+    (vault / "Polaris").mkdir(parents=True)
+
+    wb_r = openpyxl.Workbook()
+    ws_r = wb_r.active
+    ws_r.title = "DS KDTVN"
+    ws_r.append([])
+    ws_r.append([])
+    ws_r.append([])
+    ws_r.append(["STT", "Mã nhân viên", "Mã thành viên", "Họ và tên", "Phòng", "Phòng ban", "Công đoạn mặc định", "Bộ phận", "Dòng máy", "Mã code", "Tài khoản Windows", "Tài khoản TVN", "Mail", "Quyền"])
+    ws_r.append([1, "VN990002", "B_Tech", "Bob", "KTCT Cơ 2", "Cơ 2.1", "", "PE", "Polaris", "1412000089", r"D\t990002", "t990002", "b@example.test", ""])
+    roster_xlsx = tmp_path / "roster.xlsx"
+    wb_r.save(roster_xlsx)
+    wb_r.close()
+
+    wb_m = openpyxl.Workbook()
+    ws_m = wb_m.active
+    ws_m.title = "Master"
+    ws_m.append(["Tên máy", "Cột B", "Cột C", "Mã máy"])
+    ws_m.append(["Polaris Next", "", "", "0C0V"])
+    dict_xlsx = tmp_path / "dict.xlsx"
+    wb_m.save(dict_xlsx)
+    wb_m.close()
+
+    roster = RosterManager(excel_paths=[str(roster_xlsx)], cache_file=str(tmp_path / "rc.json"))
+    roster.sync_from_excel()
+    cat = MachineCatalog(dict_excel_path=str(dict_xlsx), cache_file=str(tmp_path / "mc_ui.json"), warning_soft_root=str(vault))
+    hist = HistoryStore(local_db_path=str(tmp_path / "h_ui.db"), shared_dir="")
+
+    win = MainWindow(
+        roster_manager=roster,
+        machine_catalog=cat,
+        history_store=hist,
+        windows_username_override="t990002",
+        check_updates=False,
+    )
+    assert win.machine_catalog.classify_firmware_filename("SC8P2_S000.001.001.zip") is None
+
+    (vault / "Polaris2").mkdir()
+    wb_m2 = openpyxl.load_workbook(dict_xlsx)
+    wb_m2["Master"].append(["Polaris2", "", "", "C8P2"])
+    wb_m2.save(dict_xlsx)
+    wb_m2.close()
+
+    win._sync_roster()
+    assert win.machine_catalog.classify_firmware_filename("SC8P2_S000.001.001.zip") == "Polaris2"
+    win.close()
