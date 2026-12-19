@@ -10,6 +10,7 @@ from PyQt5.QtGui import QFont
 from PyQt5.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDialog,
     QFileDialog,
     QGroupBox,
     QHBoxLayout,
@@ -144,6 +145,7 @@ class CopyUsbView(QWidget):
         self.clear_list_btn = QPushButton()
         self.clear_list_btn.clicked.connect(self.software_edit.clear)
         self.extract_zip_btn = QPushButton()
+        self.extract_zip_btn.setObjectName("extractZipBtn")
         self.extract_zip_btn.clicked.connect(self._open_extract_dialog)
         list_btns.addWidget(self.clear_list_btn)
         list_btns.addStretch()
@@ -324,7 +326,19 @@ class CopyUsbView(QWidget):
 
     def _open_extract_dialog(self) -> None:
         default_dir = self.custom_source_edit.text().strip() or (self.machine_combo.currentData() or "")
-        ZipExtractDialog(self, default_dir=default_dir, lang=self.lang).exec_()
+        dlg = ZipExtractDialog(
+            self,
+            default_dir=default_dir,
+            warning_soft_root=WARNING_SOFT_ROOT,
+            machine_names=list(self._machine_paths.keys()),
+            lang=self.lang,
+        )
+        if dlg.exec_() == QDialog.Accepted and dlg.autofill_selected and dlg.extracted_codes:
+            if dlg.target_machine:
+                idx = self.machine_combo.findText(dlg.target_machine)
+                if idx >= 0:
+                    self.machine_combo.setCurrentIndex(idx)
+            self.software_edit.setPlainText("\n".join(dlg.extracted_codes))
 
     def refresh_usb_list(self) -> None:
         try:

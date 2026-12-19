@@ -1,10 +1,10 @@
 {
   "name": "USBSoftManager",
-  "version": "7.0.0",
+  "version": "7.0.1",
   "channel": "stable",
   "policy": "HASH_ONLY_LAN",
   "database_schema": 1,
   "min_app_version": "7.0.0",
   "min_launcher_version": "1.0.0",
-  "notes": "Phiên bản 7.0.0: hợp nhất công cụ Copy Soft USB và Kiểm tra USB theo vai trò (Kỹ thuật và Quản lý KTCT), tự động chạy 4 bước Format, Copy, Kiểm tra đọc ngược SHA-256 và Ngắt USB an toàn, bổ sung cập nhật vi phân (Delta Update) qua mạng nội bộ với trình khởi chạy gọn nhẹ và kiểm tra tính toàn vẹn SHA-256."
+  "notes": "Phiên bản 7.0.1: (1) Nâng cấp nút Nhập & Giải nén ZIP mới nổi bật trên màn hình Copy USB, hỗ trợ chọn lẻ nhiều file .zip hoặc cả thư mục Downloads để tự kiểm tra lỗi file nén, tự phân loại về đúng thư mục loại máy trong (WARNING) SOFT (cất bản cũ vào OLD, giữ .zip gốc ở ZIP_GOC, xả nén vào DA_GIAI_NEN) và điền luôn danh sách phần mềm vừa giải nén vào ô Copy USB; (2) Sửa lỗi hiển thị dấu & bị biến thành gạch chân phím tắt trên các nút bấm chính."
 }

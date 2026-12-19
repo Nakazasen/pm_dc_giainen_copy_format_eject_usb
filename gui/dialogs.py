@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Optional
+import os
+from pathlib import Path
+from typing import List, Optional
 
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QFont
@@ -11,12 +13,14 @@ from PyQt5.QtWidgets import (
     QComboBox,
     QDialog,
     QFileDialog,
+    QGroupBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QLineEdit,
     QMessageBox,
     QPushButton,
+    QRadioButton,
     QTableWidget,
     QTableWidgetItem,
     QTextEdit,
@@ -24,6 +28,7 @@ from PyQt5.QtWidgets import (
 )
 
 from core.i18n import tr
+from pc0680_box_sync.inbox_sorter import sort_zip_files_into_vault
 from services.file_manager import extract_all_zip
 from services.history_store import HistoryStore
 
@@ -209,45 +214,229 @@ class HistoryDialog(QDialog):
 
 
 class ZipExtractDialog(QDialog):
-    """Extract .zip archives in a folder while keeping originals safely inside ZIP_GOC."""
+    """Import .zip downloads into (WARNING) SOFT/<Machine> or extract directly inside one folder."""
 
-    def __init__(self, parent=None, default_dir: str = "", lang: str = "vi") -> None:
+    def __init__(
+        self,
+        parent=None,
+        default_dir: str = "",
+        warning_soft_root: str = "",
+        machine_names: Optional[List[str]] = None,
+        lang: str = "vi",
+    ) -> None:
         super().__init__(parent)
         self.lang = lang
+        self.extracted_codes: List[str] = []
+        self.target_machine: str = ""
+        self.autofill_selected: bool = True
+        self._selected_zip_files: List[str] = []
+
         self.setWindowTitle(tr(lang, "extract_title"))
-        self.setMinimumWidth(520)
+        self.setMinimumWidth(620)
 
         layout = QVBoxLayout(self)
-        row = QHBoxLayout()
+        layout.setSpacing(10)
+
+        # Mode selector
+        self.rb_vault = QRadioButton(
+            "Nhập .zip vừa tải (từ Downloads) -> Tự phân loại vào kho (WARNING) SOFT && xả nén"
+        )
+        self.rb_inplace = QRadioButton(
+            "Giải nén trực tiếp ngay tại 1 thư mục (giữ .zip gốc trong ZIP_GOC)"
+        )
+        has_vault = bool(warning_soft_root and os.path.isdir(warning_soft_root))
+        self.rb_vault.setChecked(has_vault)
+        self.rb_inplace.setChecked(not has_vault)
+        self.rb_vault.toggled.connect(self._sync_mode_ui)
+        layout.addWidget(self.rb_vault)
+
+        # Mode A group: Intake from Downloads / selected files into (WARNING) SOFT
+        self.vault_group = QGroupBox("Nguồn .zip và kho đích (WARNING) SOFT")
+        v_lay = QVBoxLayout(self.vault_group)
+
+        src_row = QHBoxLayout()
+        downloads_dir = Path.home() / "Downloads"
+        self.src_edit = QLineEdit(str(downloads_dir) if downloads_dir.is_dir() else "")
+        self.src_edit.setPlaceholderText("Chọn thư mục chứa file .zip (ví dụ Downloads)...")
+        self.pick_files_btn = QPushButton("Chọn lẻ file .zip...")
+        self.pick_files_btn.clicked.connect(self._pick_zip_files)
+        self.pick_src_dir_btn = QPushButton("Chọn cả thư mục...")
+        self.pick_src_dir_btn.clicked.connect(self._pick_src_dir)
+        src_row.addWidget(self.src_edit, 1)
+        src_row.addWidget(self.pick_files_btn)
+        src_row.addWidget(self.pick_src_dir_btn)
+        v_lay.addLayout(src_row)
+
+        self.src_hint_lbl = QLabel("Đang quét toàn bộ file .zip trong thư mục nguồn.")
+        self.src_hint_lbl.setStyleSheet("color: #475569; font-size: 9pt;")
+        v_lay.addWidget(self.src_hint_lbl)
+
+        vault_row = QHBoxLayout()
+        vault_row.addWidget(QLabel("Kho đích:"))
+        self.vault_edit = QLineEdit(warning_soft_root)
+        self.vault_browse_btn = QPushButton("Chọn kho...")
+        self.vault_browse_btn.clicked.connect(self._browse_vault)
+        vault_row.addWidget(self.vault_edit, 1)
+        vault_row.addWidget(self.vault_browse_btn)
+        v_lay.addLayout(vault_row)
+
+        m_row = QHBoxLayout()
+        m_row.addWidget(QLabel("Loại máy đích:"))
+        self.machine_override_combo = QComboBox()
+        self.machine_override_combo.addItem("Tự nhận diện loại máy theo mã 4 ký tự", "")
+        for name in (machine_names or []):
+            clean = str(name).strip()
+            if clean:
+                self.machine_override_combo.addItem(clean, clean)
+        m_row.addWidget(self.machine_override_combo, 1)
+        v_lay.addLayout(m_row)
+
+        self.chk_delete_src = QCheckBox("Xóa file .zip ở thư mục tải về sau khi đã cất vào kho")
+        self.chk_delete_src.setChecked(False)
+        v_lay.addWidget(self.chk_delete_src)
+        layout.addWidget(self.vault_group)
+
+        # Mode B group: In-place extraction inside one folder
+        layout.addWidget(self.rb_inplace)
+        self.inplace_group = QGroupBox("Thư mục giải nén trực tiếp")
+        ip_lay = QVBoxLayout(self.inplace_group)
+        ip_row = QHBoxLayout()
         self.path_edit = QLineEdit(default_dir)
         browse_btn = QPushButton(tr(lang, "btn_browse"))
         browse_btn.clicked.connect(self._browse)
-        row.addWidget(self.path_edit, 1)
-        row.addWidget(browse_btn)
-        layout.addLayout(row)
-
-        note = QLabel("File .zip gốc sẽ được giữ nguyên trong thư mục con ZIP_GOC để nhóm Văn phòng đối chiếu độc lập.")
+        ip_row.addWidget(self.path_edit, 1)
+        ip_row.addWidget(browse_btn)
+        ip_lay.addLayout(ip_row)
+        note = QLabel(
+            "File .zip gốc sẽ được giữ nguyên trong thư mục con ZIP_GOC để nhóm Văn phòng đối chiếu độc lập."
+        )
         note.setWordWrap(True)
         note.setStyleSheet("color: #475569; font-size: 9pt;")
-        layout.addWidget(note)
+        ip_lay.addWidget(note)
+        layout.addWidget(self.inplace_group)
+
+        self.chk_autofill = QCheckBox("Điền luôn danh sách phần mềm vừa giải nén vào màn hình Copy USB")
+        self.chk_autofill.setChecked(True)
+        self.chk_autofill.setStyleSheet("font-weight: 600; color: #0F172A;")
+        layout.addWidget(self.chk_autofill)
 
         btn_row = QHBoxLayout()
         btn_row.addStretch()
-        run_btn = QPushButton(tr(lang, "extract_btn"))
-        run_btn.setObjectName("primaryTechBtn")
-        run_btn.clicked.connect(self._run_extract)
         close_btn = QPushButton(tr(lang, "btn_close"))
         close_btn.clicked.connect(self.reject)
+        self.run_btn = QPushButton(tr(lang, "extract_btn"))
+        self.run_btn.setObjectName("primaryTechBtn")
+        self.run_btn.clicked.connect(self._run_extract)
         btn_row.addWidget(close_btn)
-        btn_row.addWidget(run_btn)
+        btn_row.addWidget(self.run_btn)
         layout.addLayout(btn_row)
 
+        self._sync_mode_ui()
+
+    def _sync_mode_ui(self) -> None:
+        vault_mode = self.rb_vault.isChecked()
+        self.vault_group.setEnabled(vault_mode)
+        self.inplace_group.setEnabled(not vault_mode)
+        self.run_btn.setText(
+            "Kiểm tra, phân loại && Giải nén vào kho" if vault_mode else tr(self.lang, "extract_btn")
+        )
+
+    def _pick_zip_files(self) -> None:
+        start_dir = self.src_edit.text().strip() or str(Path.home() / "Downloads")
+        files, _ = QFileDialog.getOpenFileNames(
+            self, "Chọn các file .zip phần mềm", start_dir, "ZIP Archives (*.zip)"
+        )
+        if files:
+            self._selected_zip_files = list(files)
+            self.src_edit.setText(os.path.dirname(files[0]))
+            self.src_hint_lbl.setText(f"Đang chọn {len(files)} file .zip lẻ.")
+
+    def _pick_src_dir(self) -> None:
+        folder = QFileDialog.getExistingDirectory(self, "Chọn thư mục chứa file .zip", self.src_edit.text().strip())
+        if folder:
+            self._selected_zip_files = []
+            self.src_edit.setText(folder)
+            self.src_hint_lbl.setText("Đang quét toàn bộ file .zip trong thư mục nguồn.")
+
+    def _browse_vault(self) -> None:
+        folder = QFileDialog.getExistingDirectory(self, "Chọn thư mục kho (WARNING) SOFT", self.vault_edit.text().strip())
+        if folder:
+            self.vault_edit.setText(folder)
+
     def _browse(self) -> None:
-        folder = QFileDialog.getExistingDirectory(self, tr(self.lang, "extract_title"))
+        folder = QFileDialog.getExistingDirectory(self, tr(self.lang, "extract_title"), self.path_edit.text().strip())
         if folder:
             self.path_edit.setText(folder)
 
     def _run_extract(self) -> None:
+        self.autofill_selected = self.chk_autofill.isChecked()
+        if self.rb_vault.isChecked():
+            self._run_vault_intake()
+            return
+        self._run_inplace_extract()
+
+    def _run_vault_intake(self) -> None:
+        vault_root = self.vault_edit.text().strip()
+        if not vault_root or not os.path.isdir(vault_root):
+            QMessageBox.warning(self, tr(self.lang, "msg_warn"), "Hãy chọn thư mục kho (WARNING) SOFT hợp lệ.")
+            return
+
+        if self._selected_zip_files:
+            zip_paths = list(self._selected_zip_files)
+        else:
+            src_dir = self.src_edit.text().strip()
+            if not src_dir or not os.path.isdir(src_dir):
+                QMessageBox.warning(self, tr(self.lang, "msg_warn"), "Hãy chọn file .zip hoặc thư mục nguồn hợp lệ.")
+                return
+            zip_paths = [
+                os.path.join(src_dir, name)
+                for name in sorted(os.listdir(src_dir))
+                if name.lower().endswith(".zip") and os.path.isfile(os.path.join(src_dir, name))
+            ]
+
+        if not zip_paths:
+            QMessageBox.warning(self, tr(self.lang, "msg_warn"), "Không tìm thấy file .zip nào để xử lý.")
+            return
+
+        override = str(self.machine_override_combo.currentData() or "").strip() or None
+        try:
+            rep = sort_zip_files_into_vault(
+                zip_paths,
+                vault_root,
+                target_machine_override=override,
+                delete_source=self.chk_delete_src.isChecked(),
+            )
+        except Exception as exc:
+            QMessageBox.critical(self, tr(self.lang, "msg_error"), str(exc))
+            return
+
+        lines: List[str] = []
+        if rep.sorted_items:
+            machines = sorted({item["machine"] for item in rep.sorted_items})
+            lines.append(f"Đã kiểm tra và giải nén {len(rep.sorted_items)} file .zip vào: {', '.join(machines)}.")
+            self.extracted_codes = [item["stem"] for item in rep.sorted_items]
+            self.target_machine = machines[0] if len(machines) == 1 else ""
+        if rep.archived_old:
+            lines.append(f"Đã cất {len(rep.archived_old)} bản cũ vào OLD.")
+        if rep.unclassified:
+            lines.append(
+                f"Chưa nhận diện được loại máy ({len(rep.unclassified)} file): "
+                + ", ".join(rep.unclassified[:8])
+                + "\nHãy chọn thủ công ở ô 'Loại máy đích' rồi chạy lại."
+            )
+        if rep.corrupt_zips:
+            lines.append(
+                f"File .zip lỗi CRC ({len(rep.corrupt_zips)} file): " + ", ".join(rep.corrupt_zips[:8])
+            )
+
+        msg = "\n".join(lines) or "Không có file nào được xử lý."
+        if rep.sorted_items:
+            QMessageBox.information(self, tr(self.lang, "msg_info"), msg)
+            self.accept()
+        else:
+            QMessageBox.warning(self, tr(self.lang, "msg_warn"), msg)
+
+    def _run_inplace_extract(self) -> None:
         folder = self.path_edit.text().strip()
         if not folder:
             QMessageBox.warning(self, tr(self.lang, "msg_warn"), "Hãy chọn thư mục chứa file .zip.")
@@ -255,6 +444,8 @@ class ZipExtractDialog(QDialog):
         try:
             has_zip, txt_path, folders = extract_all_zip(folder, archive_subdir="ZIP_GOC")
             if has_zip:
+                self.extracted_codes = list(folders)
+                self.target_machine = ""
                 QMessageBox.information(
                     self,
                     tr(self.lang, "msg_info"),

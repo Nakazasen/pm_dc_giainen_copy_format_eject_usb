@@ -7,7 +7,7 @@ import re
 import shutil
 import zipfile
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
 
 from core.machine_catalog import MachineCatalog, discover_shipment_txt_files
 from services.file_manager import _build_term_regex, _find_skip_file, _find_zip_match, read_software_list_file, safe_extract_zip
@@ -42,30 +42,30 @@ def verify_zip_integrity(zip_path: str) -> bool:
         return False
 
 
-def sort_inbox_into_vault(
-    inbox_dir: str,
+def sort_zip_files_into_vault(
+    zip_paths: Sequence[str],
     vault_root: str,
     *,
     catalog: Optional[MachineCatalog] = None,
-    delete_from_inbox: bool = False,
+    target_machine_override: Optional[str] = None,
+    delete_source: bool = False,
 ) -> SortReport:
-    """Classify .zip archives in inbox_dir and copy/extract into <vault>/<Machine>/{ZIP_GOC,DA_GIAI_NEN}."""
+    """Classify selected .zip archives and copy/extract into <vault>/<Machine>/{ZIP_GOC,DA_GIAI_NEN}."""
     cat = catalog or MachineCatalog()
     report = SortReport()
-    if not os.path.isdir(inbox_dir):
-        raise FileNotFoundError(f"Không tìm thấy thư mục đầu vào: {inbox_dir}")
+    override = str(target_machine_override or "").strip()
+    extracted_by_machine: Dict[str, List[str]] = {}
 
-    for name in sorted(os.listdir(inbox_dir)):
-        if not name.lower().endswith(".zip"):
+    for raw_path in zip_paths:
+        src_zip = str(raw_path or "").strip()
+        if not src_zip or not src_zip.lower().endswith(".zip") or not os.path.isfile(src_zip):
             continue
-        src_zip = os.path.join(inbox_dir, name)
-        if not os.path.isfile(src_zip):
-            continue
+        name = os.path.basename(src_zip)
         if not verify_zip_integrity(src_zip):
             report.corrupt_zips.append(name)
             continue
 
-        machine_folder = cat.classify_firmware_filename(name)
+        machine_folder = override if override else cat.classify_firmware_filename(name)
         if not machine_folder:
             report.unclassified.append(name)
             continue
@@ -92,24 +92,57 @@ def sort_inbox_into_vault(
                 report.archived_old.append(f"{machine_folder}/{existing}")
 
         dest_zip = os.path.join(zip_goc_dir, name)
-        shutil.copy2(src_zip, dest_zip)
+        same_file = os.path.abspath(src_zip) == os.path.abspath(dest_zip)
+        if not same_file:
+            shutil.copy2(src_zip, dest_zip)
         stem = os.path.splitext(name)[0]
         target_extract = os.path.join(extracted_root, stem)
         if os.path.isdir(target_extract):
             shutil.rmtree(target_extract, ignore_errors=True)
         safe_extract_zip(dest_zip, target_extract)
 
-        if delete_from_inbox:
+        if delete_source and not same_file:
             os.remove(src_zip)
 
+        extracted_by_machine.setdefault(machine_folder, []).append(stem)
         report.sorted_items.append({
             "file": name,
+            "stem": stem,
             "machine": machine_folder,
             "zip_dest": dest_zip,
             "extract_dest": target_extract,
         })
 
+    for machine_folder, stems in extracted_by_machine.items():
+        list_txt = os.path.join(vault_root, machine_folder, "ten_folder_soft_da_giai_nen.txt")
+        with open(list_txt, "w", encoding="utf-8") as fp:
+            for s in stems:
+                fp.write(f"{s}\n")
+
     return report
+
+
+def sort_inbox_into_vault(
+    inbox_dir: str,
+    vault_root: str,
+    *,
+    catalog: Optional[MachineCatalog] = None,
+    delete_from_inbox: bool = False,
+) -> SortReport:
+    """Classify .zip archives in inbox_dir and copy/extract into <vault>/<Machine>/{ZIP_GOC,DA_GIAI_NEN}."""
+    if not os.path.isdir(inbox_dir):
+        raise FileNotFoundError(f"Không tìm thấy thư mục đầu vào: {inbox_dir}")
+    zip_paths = [
+        os.path.join(inbox_dir, name)
+        for name in sorted(os.listdir(inbox_dir))
+        if name.lower().endswith(".zip") and os.path.isfile(os.path.join(inbox_dir, name))
+    ]
+    return sort_zip_files_into_vault(
+        zip_paths,
+        vault_root,
+        catalog=catalog,
+        delete_source=delete_from_inbox,
+    )
 
 
 def audit_warning_soft_vault(vault_root: str) -> Dict[str, object]:

@@ -103,6 +103,17 @@ QPushButton#urgentBtn {
 QPushButton#urgentBtn:hover {
     background-color: #FEF3C7;
 }
+QPushButton#extractZipBtn {
+    background-color: #EFF6FF;
+    border: 1.5px solid #0284C7;
+    color: #0369A1;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 6px;
+}
+QPushButton#extractZipBtn:hover {
+    background-color: #E0F2FE;
+}
 QPushButton#modeBtnActiveTech {
     background-color: #0078D4;
     color: #FFFFFF;

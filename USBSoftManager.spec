@@ -17,6 +17,7 @@ a = Analysis(
         'services.update_security',
         'services.update_delivery',
         'services.app_updates',
+        'pc0680_box_sync.inbox_sorter',
     ],
     hookspath=[],
     hooksconfig={},

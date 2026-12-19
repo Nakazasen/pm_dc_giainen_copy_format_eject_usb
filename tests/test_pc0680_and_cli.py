@@ -12,7 +12,11 @@ import pytest
 import cli
 from core.auth_roster import RosterManager
 from core.machine_catalog import MachineCatalog
-from pc0680_box_sync.inbox_sorter import audit_warning_soft_vault, sort_inbox_into_vault
+from pc0680_box_sync.inbox_sorter import (
+    audit_warning_soft_vault,
+    sort_inbox_into_vault,
+    sort_zip_files_into_vault,
+)
 from services.history_store import HistoryStore
 
 
@@ -54,6 +58,32 @@ def test_pc0680_sort_inbox_archives_old_and_audits_vault(tmp_path):
     assert audit["ok"] is False
     assert audit["missing_count"] == 1
     assert audit["missing"][0]["missing"] == "SC4N_81BR.001.001"
+
+
+def test_sort_zip_files_override_and_extracted_txt(tmp_path):
+    downloads = tmp_path / "downloads"
+    vault = tmp_path / "vault"
+    downloads.mkdir()
+    vault.mkdir()
+    cat = MachineCatalog(dict_excel_path="", cache_file=str(tmp_path / "mc2.json"))
+    src_zip = downloads / "CUSTOM_PKG_001.zip"
+    _make_zip(src_zip, {"fw.bin": b"abc"})
+
+    rep = sort_zip_files_into_vault(
+        [str(src_zip)],
+        str(vault),
+        catalog=cat,
+        target_machine_override="Polaris",
+        delete_source=False,
+    )
+    assert len(rep.sorted_items) == 1
+    assert rep.sorted_items[0]["machine"] == "Polaris"
+    assert rep.sorted_items[0]["stem"] == "CUSTOM_PKG_001"
+    assert src_zip.is_file()
+    assert (vault / "Polaris" / "ZIP_GOC" / "CUSTOM_PKG_001.zip").is_file()
+    assert (vault / "Polaris" / "DA_GIAI_NEN" / "CUSTOM_PKG_001" / "fw.bin").read_bytes() == b"abc"
+    txt_content = (vault / "Polaris" / "ten_folder_soft_da_giai_nen.txt").read_text(encoding="utf-8")
+    assert "CUSTOM_PKG_001" in txt_content
 
 
 def test_cli_compare_folders_and_history(tmp_path, capsys):
@@ -112,6 +142,14 @@ def test_gui_role_routing_offscreen(tmp_path, monkeypatch):
     w_tech = MainWindow(roster_manager=roster, history_store=hist, windows_username_override="t990002", check_updates=False)
     assert w_tech.copy_view is not None
     assert w_tech.check_view is None
+    assert "&&" in w_tech.copy_view.run_btn.text()
+    assert "&&" in w_tech.copy_view.extract_zip_btn.text()
+    from gui.dialogs import ZipExtractDialog
+    dlg = ZipExtractDialog(w_tech, warning_soft_root=str(tmp_path), machine_names=["Polaris", "Virgo2"], lang="vi")
+    assert dlg.rb_vault.isChecked()
+    assert dlg.chk_autofill.isChecked()
+    assert dlg.machine_override_combo.count() == 3
+    dlg.close()
     for lang_idx in range(4):
         w_tech._on_lang_changed(lang_idx)
     w_tech.close()
