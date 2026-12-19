@@ -1,4 +1,4 @@
-# Phần mềm Copy & Kiểm tra Soft USB v7.0
+# Phần mềm Copy & Kiểm tra Soft USB (v7.0.6)
 
 Ứng dụng Desktop gọn nhẹ (PyQt5) hợp nhất `CopySoftUSB v6.5` và `CompareSoft v1.5`, tự động mở đúng màn hình theo vai trò từ danh sách nhân sự chung `DS KDTVN`, đồng thời tách riêng công cụ tải phần mềm từ Box về chạy trên máy chủ `PC0680`.
 
@@ -7,10 +7,12 @@
 1. **Phần mềm Desktop trên máy cá nhân (`main.py`, `USBSoftManager.spec`)**
    - Không còn Tkinter và không còn Selenium/ChromeDriver trong bản cài máy cá nhân (`upx=False`, `noarchive=True`).
    - Tự nhận diện tài khoản Windows đối chiếu danh sách nhân sự chung (`DS KDTVN`):
-     - Nhóm **Quản lý KTCT (`1412000039`)**: mở thẳng màn hình **Kiểm tra / So sánh USB** (chỉ đọc USB, khóa Format và ghi đè), tự giải nén tạm từ file `.zip` gốc để kiểm tra đồng loạt các USB trên Hub.
-     - Nhóm **Kỹ thuật**: mở thẳng màn hình **Copy soft vào USB** với nút duy nhất chạy liền 4 bước: Format FAT32 (chặn cứng ổ cố định `C:`, `D:`), Copy ép ghi (`fsync`), tự đọc ngược kiểm tra từng USB (kèm SHA-256), và tự ngắt kết nối USB an toàn khi đạt `OK`. Hỗ trợ nút **Chép lại riêng USB lỗi** và chế độ **Kiểm tra gấp** (tự gửi email Outlook cho nhóm Quản lý KTCT kèm ghi lịch sử).
+     - Nhóm **Quản lý KTCT (`1412000039`)**: mở thẳng màn hình **Kiểm tra / So sánh USB** (chỉ đọc USB, không có nút Format hay ghi đè), ưu tiên file `.zip` gốc trong `ZIP_GOC\`. Với các dòng máy cũ không còn `.zip` gốc (`Libra`, `Libra2`, `6th`, `6th A3`), phần mềm tự lấy thư mục giải nén sẵn kèm dòng lưu ý rõ trong kết quả và lịch sử kiểm tra.
+     - Nhóm **Kỹ thuật**: mở thẳng màn hình **Copy soft vào USB** với nút duy nhất chạy liền 4 bước: Format FAT32 để trống nhãn giống `v6.5` (chặn cứng ổ cố định `C:`, `D:`, báo rõ nếu USB lớn hơn 32 GB), Copy ép ghi (`fsync`), tự đọc ngược kiểm tra từng USB (không phân biệt chữ hoa/thường tên file, kèm kiểm tra nội dung từng file), và tự ngắt kết nối an toàn ngay cho từng ổ đạt `OK` kể cả khi trên Hub có ổ lỗi (`NG`). Hỗ trợ nút **Nhập & Giải nén ZIP mới** (tự phân loại từ `Downloads`, tách riêng bản thường và bản `_BOOTIN`, bỏ lồng 2 lớp thư mục khi giải nén), nút **Chép lại riêng USB lỗi** (tự tích chọn lại ổ mới cắm kể cả khi vừa rút trống Hub) và chế độ **Kiểm tra gấp** (tự gửi email Outlook cho nhóm Quản lý KTCT kèm ghi lịch sử).
      - **Admin**: chuyển qua lại được cả 2 chế độ và đồng bộ danh sách nhân sự.
-   - Tự nhận USB cắm/rút qua Hub bằng sự kiện Windows `WM_DEVICECHANGE`.
+   - Quét thư mục máy trên NAS đúng 1 lượt bằng `os.scandir`, lọc bỏ thư mục `old` / `*.old` và file `.txt` công cụ test nội bộ khi tìm danh sách hướng xuất.
+   - Tự nhận USB cắm/rút qua Hub bằng sự kiện Windows `WM_DEVICECHANGE` (tạm hoãn khi đang Format/Copy/Ngắt kết nối và giữ nguyên trạng thái `OK`/`NG` của các ổ còn cắm).
+   - Kèm sổ tay hướng dẫn tương tác offline 4 ngôn ngữ VI / ZH / EN / JA tại `docs/HUONG_DAN_SU_DUNG.html` (mở bằng nút **Hướng dẫn (F1)** hoặc phím `F1`).
 
 2. **Công cụ tải Box và sắp xếp kho chạy riêng trên `PC0680` (`pc0680_box_sync/`)**
    - Tải `.zip` bằng phiên Chrome cố định trên `PC0680`.

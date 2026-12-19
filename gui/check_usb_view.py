@@ -409,6 +409,10 @@ class CheckUsbView(QWidget):
             self._connected_drives = list_usb_drives()
         except Exception:
             self._connected_drives = []
+        if not self._connected_drives:
+            self.select_all_chk.blockSignals(True)
+            self.select_all_chk.setChecked(True)
+            self.select_all_chk.blockSignals(False)
         self.usb_table.setRowCount(len(self._connected_drives))
         checked = self.select_all_chk.isChecked()
         for r, info in enumerate(self._connected_drives):
@@ -429,6 +433,15 @@ class CheckUsbView(QWidget):
             self.usb_table.setItem(r, 2, QTableWidgetItem(info.size_display))
             self.usb_table.setItem(r, 3, QTableWidgetItem(info.volume_serial))
             self.usb_table.setItem(r, 4, st_item)
+        if self._connected_drives:
+            all_checked = all(
+                self.usb_table.item(r, 0) is not None
+                and self.usb_table.item(r, 0).checkState() == Qt.Checked
+                for r in range(self.usb_table.rowCount())
+            )
+            self.select_all_chk.blockSignals(True)
+            self.select_all_chk.setChecked(all_checked)
+            self.select_all_chk.blockSignals(False)
 
     def _toggle_all_usb(self, checked: bool) -> None:
         state = Qt.Checked if checked else Qt.Unchecked

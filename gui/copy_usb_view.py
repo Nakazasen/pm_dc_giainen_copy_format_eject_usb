@@ -372,6 +372,10 @@ class CopyUsbView(QWidget):
         except Exception as exc:
             self._connected_drives = []
             self.status_label.setText(f"Lỗi quét USB: {exc}")
+        if not self._connected_drives:
+            self.select_all_chk.blockSignals(True)
+            self.select_all_chk.setChecked(True)
+            self.select_all_chk.blockSignals(False)
         self.usb_table.setRowCount(len(self._connected_drives))
         check_all = self.select_all_chk.isChecked()
         for row, info in enumerate(self._connected_drives):
@@ -385,13 +389,23 @@ class CopyUsbView(QWidget):
                 if prev_fg is not None:
                     st_item.setForeground(prev_fg)
             else:
-                chk_item.setCheckState(Qt.Checked if (had_prior_rows or check_all) else Qt.Unchecked)
+                auto_check = had_prior_rows or bool(self._last_failed_drives) or check_all
+                chk_item.setCheckState(Qt.Checked if auto_check else Qt.Unchecked)
                 st_item = QTableWidgetItem("Sẵn sàng")
             self.usb_table.setItem(row, 0, chk_item)
             self.usb_table.setItem(row, 1, QTableWidgetItem(info.label))
             self.usb_table.setItem(row, 2, QTableWidgetItem(info.size_display))
             self.usb_table.setItem(row, 3, QTableWidgetItem(info.volume_serial))
             self.usb_table.setItem(row, 4, st_item)
+        if self._connected_drives:
+            all_checked = all(
+                self.usb_table.item(r, 0) is not None
+                and self.usb_table.item(r, 0).checkState() == Qt.Checked
+                for r in range(self.usb_table.rowCount())
+            )
+            self.select_all_chk.blockSignals(True)
+            self.select_all_chk.setChecked(all_checked)
+            self.select_all_chk.blockSignals(False)
 
     def _toggle_all_usb(self, checked: bool) -> None:
         state = Qt.Checked if checked else Qt.Unchecked

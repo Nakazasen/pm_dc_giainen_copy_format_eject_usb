@@ -1,10 +1,10 @@
 {
   "name": "USBSoftManager",
-  "version": "7.0.5",
+  "version": "7.0.6",
   "channel": "stable",
   "policy": "HASH_ONLY_LAN",
   "database_schema": 1,
   "min_app_version": "7.0.0",
   "min_launcher_version": "1.0.0",
-  "notes": "Phiên bản 7.0.5: (1) Hỗ trợ kiểm tra cho các dòng máy cũ không còn file .zip gốc trên kho (Libra, Libra2, 6th, 6th A3) bằng thư mục giải nén sẵn kèm dòng lưu ý rõ ràng; (2) Tạm hoãn quét lại USB khi đang Format/Copy/Ngắt kết nối và giữ nguyên kết quả OK/NG trên bảng khi rút cắm Hub; (3) Lọc sạch các file .txt nội bộ của bộ công cụ test trong danh sách hướng xuất; (4) Bỏ qua các thư mục lưu cũ có đuôi .old."
+  "notes": "Phiên bản 7.0.6: Tự động tích chọn lại USB mới cắm vào ngay cả khi người làm vừa rút trống toàn bộ Hub sau lượt có ổ lỗi (NG), giúp bấm Chép lại riêng USB lỗi chạy ngay không cần tích tay."
 }

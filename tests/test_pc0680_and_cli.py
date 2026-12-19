@@ -187,6 +187,8 @@ def test_gui_role_routing_offscreen(tmp_path, monkeypatch):
     usb_seq = [
         [USBDriveInfo("E:", "U1", "FAT32", 1024, 512, "SER1"), USBDriveInfo("F:", "U2", "FAT32", 1024, 512, "SER2")],
         [USBDriveInfo("E:", "U1", "FAT32", 1024, 512, "SER1"), USBDriveInfo("F:", "U2", "FAT32", 1024, 512, "SER2"), USBDriveInfo("G:", "U3", "FAT32", 1024, 512, "SER3")],
+        [],
+        [USBDriveInfo("H:", "U_NEW", "FAT32", 1024, 512, "SER_NEW")],
     ]
     calls = {"scan": 0}
 
@@ -217,6 +219,18 @@ def test_gui_role_routing_offscreen(tmp_path, monkeypatch):
     assert w_tech.copy_view.usb_table.item(1, 0).checkState() == Qt.Checked
     assert w_tech.copy_view.usb_table.item(1, 4).text() == "KHÔNG ĐẠT (NG)"
     assert w_tech.copy_view.usb_table.item(2, 0).checkState() == Qt.Checked
+
+    # Post-NG empty-hub reset: unplugging all USBs resets select_all_chk,
+    # and the replacement USB plugged in next is auto-checked.
+    w_tech.copy_view._last_failed_drives = ["F:"]
+    w_tech.copy_view.select_all_chk.setChecked(False)
+    w_tech.copy_view.refresh_usb_list()
+    assert w_tech.copy_view.usb_table.rowCount() == 0
+    assert w_tech.copy_view.select_all_chk.isChecked() is True
+    w_tech.copy_view.refresh_usb_list()
+    assert w_tech.copy_view.usb_table.rowCount() == 1
+    assert w_tech.copy_view.usb_table.item(0, 0).checkState() == Qt.Checked
+    assert w_tech.copy_view.get_selected_drives() == ["H:"]
 
     w_tech.close()
 
