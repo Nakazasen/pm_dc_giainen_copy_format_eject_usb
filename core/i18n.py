@@ -1,452 +1,315 @@
+"""Multi-language UI strings (vi, zh, en, ja) for USB Software Manager v7.0."""
+
+from __future__ import annotations
+
+LANG_CODES = ["vi", "zh", "en", "ja"]
+LANG_LABELS = ["Tiếng Việt", "简体中文", "English", "日本語"]
+
 TRANSLATIONS = {
     "vi": {
-        "window_title": "Copy USB Soft điều chỉnh(phiên bản dành riêng cho USB)_Bùi Đức Vinh_PTHTCT_ver",
-        "warning_text": "Đọc kỹ hướng dẫn sử dụng trước khi dùng",
-        "about_btn": "Giới thiệu tính năng",
-        "main_tab": "Chức năng chính",
-        "auto_download_tab": "Tải phần mềm tự động",
-        "zip_group": "Giải nén ZIP",
-        "zip_placeholder": "Thư mục chứa file ZIP",
-        "browse_btn": "Chọn thư mục",
-        "extract_btn": "Giải nén",
-        "copy_group": "Sao chép Thư mục",
-        "root_placeholder": "Thư mục gốc chung",
-        "browse_root": "Chọn thư mục gốc",
-        "soft_placeholder": "Danh sách phần mềm (phân cách bằng dấu phẩy)",
-        "clear_list": "Xóa danh sách",
-        "load_file_btn": "Chọn từ file",
-        "usb_list_label": "Danh sách USB:",
-        "refresh_usb": "Làm mới danh sách USB",
-        "clear_usb": "Xóa toàn bộ danh sách USB",
-        "copy_btn": "Sao chép Files đến USB",
-        "format_group": "Format USB",
-        "format_list_label": "Danh sách USB cần format:",
-        "refresh_format": "Làm mới danh sách",
-        "format_btn": "Format USB",
-        "eject_group": "Tháo USB",
-        "eject_list_label": "Danh sách USB đang kết nối:",
-        "eject_all": "Tháo tất cả USB",
-        "login_group": "Thông tin đăng nhập",
-        "username_label": "Username:",
-        "password_label": "Password:",
-        "username_placeholder": "Nhập username",
-        "password_placeholder": "Nhập password",
-        "update_login": "Cập nhật thông tin đăng nhập",
-        "image_group": "Chọn thư mục hình ảnh mẫu",
-        "image_placeholder": "Đường dẫn thư mục chứa hình ảnh mẫu",
-        "file_group": "Chọn file danh sách phần mềm",
-        "file_placeholder": "Đường dẫn file danh sách phần mềm",
-        "instruction_group": "Hướng dẫn sử dụng",
-        "start_btn": "Bắt đầu đăng nhập và tải",
-        "status_done": "Đã hoàn tất!",
-        "status_error": "Có lỗi xảy ra!",
-        "confirm_title": "Xác nhận",
-        "confirm_format": "Bạn có chắc chắn muốn format các ổ: {}? Tất cả dữ liệu sẽ bị xóa.",
-        "success_title": "Thành công",
-        "error_title": "Lỗi",
-        "info_title": "Thông báo",
-        "warning_title": "Cảnh báo",
-        "lang_label": "Ngôn ngữ (Language):",
-        "login_warning": "Vui lòng nhập đầy đủ username và password!",
-        "login_success": "Đã cập nhật và lưu thông tin đăng nhập thành công!",
-        "selenium_not_ready": "Ứng dụng yêu cầu Selenium + ChromeDriver để hoạt động.\nLý do: ",
-        "no_usb_to_format": "Không có USB nào trong danh sách để format, hãy bấm vào chức năng ※Làm mới danh sách※ nhé.",
-        "no_usb_to_eject": "Không có USB nào để tháo.",
-        "eject_success": "Tất cả USB đã được tháo thành công.\nVui lòng đợi đèn USB tắt hoàn toàn trước khi rút USB khỏi máy tính.",
-        "copy_success": "Đã hoàn tất sao chép files đến USB!",
-        "extract_success": "Đã hoàn tất giải nén các file ZIP!",
-        "clear_usb_success": "Đã xóa toàn bộ danh sách USB.",
-        "no_usb_found": "Không tìm thấy USB nào đang kết nối.",
-        "format_drive_success": "Đã format ổ {} thành công.",
-        "format_process_done": "Quá trình format các ổ USB đã kết thúc.",
-        "load_file_success": "Đã tải danh sách phần mềm từ file.",
-        "read_file_error": "Không thể đọc file: ",
-        "select_zip_warning": "Vui lòng chọn thư mục chứa file ZIP.",
-        "extract_done_msg": "Đã giải nén tất cả các file ZIP trong thư mục được chọn.\nCác file ZIP đã được di chuyển vào thư mục OLD.\nDanh sách folder đã được lưu vào {}",
-        "no_zip_warning": "Không tìm thấy file ZIP nào trong thư mục được chọn.",
-        "refresh_usb_warning": "Vui lòng làm mới danh sách USB trước khi sao chép.",
-        "no_soft_warning": "Vui lòng nhập danh sách phần mềm cần sao chép.",
-        "no_match_warning": "Không tìm thấy thư mục phù hợp cho: {}",
-        "no_folder_warning": "Không tìm thấy thư mục nào phù hợp để sao chép.",
-        "copy_done_msg": "Đã sao chép {} file vào các USB.\nLog được lưu tại: {}",
-        "copy_error": "Đã xảy ra lỗi trong quá trình sao chép: ",
-        "save_login_error": "Không thể lưu thông tin đăng nhập: ",
-        "startup_error": "Không thể khởi động ứng dụng:\n",
-        "instruction_content": "1. Chọn file text chứa danh sách phần mềm cần tải\n2. Mở cửa sổ đăng nhập\n3. Đặt con trỏ chuột vào ô Username\n4. Nhấn nút \"Bắt đầu đăng nhập và tải\"\n5. Chờ chương trình thực hiện",
-        "about_text": """
-PHẦN MỀM COPY USB SOFT ĐIỀU CHỈNH (DÀNH RIÊNG CHO USB)
-Phiên bản 6.5 - 18/12/2025
-Tác giả: Bùi Đức Vinh 
-
-TÍNH NĂNG NỔI BẬT:
-
-1. Giải nén ZIP tự động:
-   - Giải nén tất cả file ZIP trong thư mục chỉ định, tự động tạo thư mục con.
-   - Di chuyển file ZIP đã giải nén vào thư mục OLD.
-   - Xuất danh sách thư mục đã giải nén.
-
-2. Sao chép phần mềm vào USB:
-   - Chọn thư mục gốc và nhập danh sách phần mềm (hoặc chọn từ file).
-   - Tự động tìm, sao chép thư mục phần mềm vào nhiều USB cùng lúc.
-   - Ghi log chi tiết quá trình sao chép.
-
-3. Format USB hàng loạt:
-   - Hiển thị danh sách USB đang kết nối.
-   - Format nhanh nhiều USB về định dạng FAT32, đặt nhãn tự động.
-   - Đảm bảo an toàn dữ liệu, tự động đóng ứng dụng đang mở trên USB.
-
-4. Tháo USB an toàn:
-   - Tháo đồng thời tất cả USB chỉ với một thao tác.
-   - Hướng dẫn xử lý khi không tháo được USB.
-
-5. Tải phần mềm tự động:
-   - Đăng nhập và tải phần mềm từ danh sách chỉ định.
-   - Theo dõi tiến trình, tự động chuyển tab và đóng tab cũ.
-   - Lưu thông tin đăng nhập, dễ dàng cập nhật.
-
-LƯU Ý QUAN TRỌNG:
-- Đóng mọi ứng dụng đang mở trên USB trước khi format/tháo.
-- Kiểm tra kỹ danh sách phần mềm trước khi sao chép.
-- Đảm bảo kết nối internet ổn định khi tải phần mềm tự động.
-- Thông tin đăng nhập được lưu riêng cho từng người dùng.
-
-Mọi thắc mắc/hỗ trợ: Bùi Đức Vinh - Hotline: 7159
-"""
-    },
-    "en": {
-        "window_title": "USB Software Copy Adjustment Tool (USB Exclusive)_Bui Duc Vinh_PTHTCT_ver",
-        "warning_text": "Read the instructions carefully before use",
-        "about_btn": "Feature Introduction",
-        "main_tab": "Main Functions",
-        "auto_download_tab": "Auto Software Download",
-        "zip_group": "ZIP Extraction",
-        "zip_placeholder": "Folder containing ZIP files",
-        "browse_btn": "Browse",
-        "extract_btn": "Extract",
-        "copy_group": "Folder Copy",
-        "root_placeholder": "Common Root Folder",
-        "browse_root": "Select Root",
-        "soft_placeholder": "Software list (comma separated)",
-        "clear_list": "Clear List",
-        "load_file_btn": "Select via File",
-        "usb_list_label": "USB List:",
-        "refresh_usb": "Refresh USB List",
-        "clear_usb": "Clear All USBs",
-        "copy_btn": "Copy Files to USB",
-        "format_group": "Format USB",
-        "format_list_label": "USB List to format:",
-        "refresh_format": "Refresh List",
-        "format_btn": "Format USB",
-        "eject_group": "Eject USB",
-        "eject_list_label": "Connected USBs:",
-        "eject_all": "Eject All USBs",
-        "login_group": "Login Info",
-        "username_label": "Username:",
-        "password_label": "Password:",
-        "username_placeholder": "Enter username",
-        "password_placeholder": "Enter password",
-        "update_login": "Update Login Info",
-        "file_group": "Select Software List File",
-        "file_placeholder": "Path to list file",
-        "instruction_group": "Usage Instructions",
-        "start_btn": "Start Login & Download",
-        "status_done": "Finished!",
-        "status_error": "An error occurred!",
-        "confirm_title": "Confirm",
-        "confirm_format": "Are you sure you want to format: {}? All data will be deleted.",
-        "success_title": "Success",
-        "error_title": "Error",
-        "info_title": "Info",
-        "warning_title": "Warning",
-        "lang_label": "Language:",
-        "login_warning": "Please enter both username and password!",
-        "login_success": "Login information updated and saved successfully!",
-        "selenium_not_ready": "The app requires Selenium + ChromeDriver to function.\nReason: ",
-        "no_usb_to_format": "No USBs in the list to format. Please use *Refresh List*.",
-        "no_usb_to_eject": "No USBs to eject.",
-        "eject_success": "All USBs have been ejected successfully.\nPlease wait for the USB lights to turn off before unplugging.",
-        "copy_success": "File copy to USB completed!",
-        "extract_success": "ZIP extraction completed!",
-        "clear_usb_success": "USB list has been cleared.",
-        "no_usb_found": "No connected USBs found.",
-        "format_drive_success": "Formatted drive {} successfully.",
-        "format_process_done": "USB formatting process finished.",
-        "load_file_success": "Software list loaded from file.",
-        "read_file_error": "Cannot read file: ",
-        "select_zip_warning": "Please select a folder containing ZIP files.",
-        "extract_done_msg": "All ZIP files in the selected folder have been extracted.\nOriginal ZIP files moved to OLD folder.\nFolder list saved to {}",
-        "no_zip_warning": "No ZIP files found in the selected folder.",
-        "refresh_usb_warning": "Please refresh the USB list before copying.",
-        "no_soft_warning": "Please enter the software list to copy.",
-        "no_match_warning": "No matching folder found for: {}",
-        "no_folder_warning": "No suitable folders found to copy.",
-        "copy_done_msg": "Successfully copied {} files to USBs.\nLog saved at: {}",
-        "copy_error": "An error occurred during copying: ",
-        "save_login_error": "Could not save login info: ",
-        "startup_error": "Could not start application:\n",
-        "instruction_content": "1. Select text file containing software list\n2. Open login window\n3. Focus cursor on Username field\n4. Click 'Start Login & Download' button\n5. Wait for the process to complete",
-        "about_text": """
-USB SOFTWARE COPY ADJUSTMENT TOOL (USB EXCLUSIVE)
-Version 6.5 - 2025/12/18
-Author: Bui Duc Vinh
-
-KEY FEATURES:
-
-1. Automatic ZIP Extraction:
-   - Extract all ZIP files in the specified folder, auto-creating subfolders.
-   - Move extracted ZIP files to an OLD folder.
-   - Export list of extracted folders.
-
-2. Software Copy to USB:
-   - Select root folder and enter software list (or load from file).
-   - Auto-find and copy software folders to multiple USBs simultaneously.
-   - Detailed logging of the copy process.
-
-3. Batch USB Formatting:
-   - Display a list of currently connected USB drives.
-   - Fast format multiple USBs to FAT32, with automatic labeling.
-   - Ensure data safety by auto-closing applications open on USB.
-
-4. Safe USB Ejection:
-   - Eject all USB drives at once with a single click.
-   - Guidance for handling ejection issues.
-
-5. Automatic Software Download:
-   - Login and download software from a specified list.
-   - Track progress, auto-switch tabs, and close old tabs.
-   - Save and easily update login information.
-
-IMPORTANT NOTES:
-- Close all apps running from the USB before formatting/ejecting.
-- Double-check the software list before starting the copy.
-- Ensure a stable internet connection for automatic downloads.
-- Login info is stored separately for each user.
-
-Support/Inquiries: Bui Duc Vinh - Hotline: 7159
-"""
-    },
-    "ja": {
-        "window_title": "USBソフトウェアコピー調整ツール（USB専用）_裴徳荣_PTHTCT_ver",
-        "warning_text": "ご使用前に取扱説明書をよくお読みください",
-        "about_btn": "機能紹介",
-        "main_tab": "主な機能",
-        "auto_download_tab": "自動ダウンロード",
-        "zip_group": "ZIP解凍",
-        "zip_placeholder": "ZIPファイルを含むフォルダ",
-        "browse_btn": "参照",
-        "extract_btn": "解凍",
-        "copy_group": "フォルダコピー",
-        "root_placeholder": "ルートフォルダ",
-        "browse_root": "ルートを選択",
-        "soft_placeholder": "ソフトウェア名（カンマ区切り）",
-        "clear_list": "リスト消去",
-        "load_file_btn": "ファイルから選択",
-        "usb_list_label": "USBリスト:",
-        "refresh_usb": "リスト更新",
-        "clear_usb": "全USB解除",
-        "copy_btn": "USBへコピー",
-        "format_group": "USBフォーマット",
-        "format_list_label": "フォーマット対象USB:",
-        "refresh_format": "リスト更新",
-        "format_btn": "フォーマット",
-        "eject_group": "USB取り出し",
-        "eject_list_label": "接続中のUSB:",
-        "eject_all": "全USB取り出し",
-        "login_group": "ログイン情報",
-        "username_label": "ユーザー名:",
-        "password_label": "パスワード:",
-        "username_placeholder": "ユーザー名を入力",
-        "password_placeholder": "パスワードを入力",
-        "update_login": "ログイン情報を更新",
-        "file_group": "ソフト一覧ファイル選択",
-        "file_placeholder": "ファイルへのパス",
-        "instruction_group": "使用方法",
-        "start_btn": "ログイン・DL開始",
-        "status_done": "完了しました!",
-        "status_error": "エラーが発生しました!",
-        "confirm_title": "確認",
-        "confirm_format": "ドライブ {} をフォーマットしてもよろしいですか? 全データが削除されます。",
-        "success_title": "成功",
-        "error_title": "エラー",
-        "info_title": "通知",
-        "warning_title": "警告",
-        "lang_label": "言語:",
-        "login_warning": "ユーザー名とパスワードを両方入力してください！",
-        "login_success": "ログイン情報が正常に更新および保存されました！",
-        "selenium_not_ready": "アプリの動作には Selenium + ChromeDriver が必要です。\n理由: ",
-        "no_usb_to_format": "フォーマットするUSBがリストにありません。「リスト更新」をクリックしてください。",
-        "no_usb_to_eject": "取り出すUSBがありません。",
-        "eject_success": "すべてのUSBが正常に取り出されました。\nコンピュータから引き抜く前に、USBのライトが消えるのを待ってください。",
-        "copy_success": "USBへのファイルコピーが完了しました！",
-        "extract_success": "ZIP解凍が完了しました！",
-        "clear_usb_success": "USBリストがクリアされました。",
-        "no_usb_found": "接続されているUSBが見つかりません。",
-        "format_drive_success": "ドライブ {} のフォーマットに成功しました。",
-        "format_process_done": "USBフォーマットプロセスが完了しました。",
-        "load_file_success": "ファイルからソフトウェア一覧を読み込みました。",
-        "read_file_error": "ファイルを読み込めません: ",
-        "select_zip_warning": "ZIPファイルを含むフォルダを選択してください。",
-        "extract_done_msg": "選択したフォルダ内のすべてのZIPファイルが解凍されました。\n元のZIPファイルはOLDフォルダに移動されました。\nフォルダリストは {} に保存されました。",
-        "no_zip_warning": "選択したフォルダ内にZIPファイルが見つかりません。",
-        "refresh_usb_warning": "コピーの前にUSBリストを更新してください。",
-        "no_soft_warning": "コピーするソフトウェア名を入力してください。",
-        "no_match_warning": "{} に一致するフォルダが見つかりません。",
-        "no_folder_warning": "コピーに適したフォルダが見つかりません。",
-        "copy_done_msg": "{} 個のファイルをUSBへコピーしました。\nログは {} に保存されました。",
-        "copy_error": "コピー中にエラーが発生しました: ",
-        "save_login_error": "ログイン情報を保存できませんでした: ",
-        "startup_error": "アプリケーションを起動できませんでした:\n",
-        "instruction_content": "1. ソフトウェア一覧のテキストファイルを選択します\n2. ログイン画面を開きます\n3. ユーザー名入力欄にカーソルを合わせます\n4. 「ログイン・DL開始」ボタンをクリックします\n5. 処理が完了するまでお待ちください",
-        "about_text": """
-USBソフトウェアコピー調整ツール（USB専用）
-バージョン 6.5 - 2025年12月18日
-作成者：裴徳荣 (Bui Duc Vinh)
-
-主な機能：
-
-1. ZIPファイルの自動解凍：
-   - 指定フォルダ内の全ZIPファイルを解凍し、サブフォルダを自動作成。
-   - 解凍済みのZIPファイルを「OLD」フォルダへ移動。
-   - 解凍したフォルダの一覧を出力。
-
-2. USBへのソフトウェアコピー：
-   - ルートフォルダの選択とソフトウェア名の入力（ファイル読み込み可）。
-   - ソフトウェアフォルダを自動検索し、複数のUSBへ同時にコピー。
-   - コピープロセスの詳細なログを記録。
-
-3. USBの一括フォーマット：
-   - 接続中のUSBドライブ一覧を表示。
-   - 複数のUSBをFAT32形式で高速フォーマットし、ラベルを自動設定。
-   - USB上の開いているアプリを自動終了し、データ安全を確保。
-
-4. USBの安全な取り出し：
-   - ワンクリックですべてのUSBドライブを同時に取り出し。
-   - 取り出しに失敗した場合の対処法を案内。
-
-5. ソフトウェアの自動ダウンロード：
-   - ログイン後、指定したリストからソフトウェアを自動ダウンロード。
-   - 進捗状況の追跡、タブの自動切り替え、古いタブの削除。
-   - ログイン情報の保存と容易な更新。
-
-重要な注意事項：
-- フォーマットや取り出しの前に、USB上の全アプリを閉じてください。
-- コピー開始前にソフトウェア名リストを再確認してください。
-- 自動ダウンロード中は安定したインターネット接続を確保してください。
-- ログイン情報はユーザーごとに個別に保存されます。
-
-お問い合わせ/サポート：裴徳荣 (Bui Duc Vinh) - ホットライン：7159
-"""
+        "app_title": "Phần mềm Copy & Kiểm tra Soft USB",
+        "mode_copy": "Copy soft vào USB",
+        "mode_check": "Kiểm tra / So sánh USB",
+        "btn_sync_roster": "Đồng bộ nhân sự",
+        "btn_history": "Lịch sử kiểm tra",
+        "btn_extract_zip": "Giải nén ZIP mới",
+        "lang_label": "Ngôn ngữ:",
+        "unregistered_banner": "Tài khoản chưa có trong danh sách nhân sự nên tạm mở chế độ chỉ đọc để an toàn.",
+        "readonly_banner": "CHẾ ĐỘ KIỂM TRA ĐỘC LẬP: CHỈ ĐỌC USB (ĐÃ KHÓA FORMAT VÀ GHI ĐÈ)",
+        "banner_idle": "Chèn USB vào Hub, chọn phần mềm và bấm nút để bắt đầu.",
+        "banner_busy": "ĐANG XỬ LÝ & NGẮT KẾT NỐI: TUYỆT ĐỐI CHƯA RÚT USB RA KHỎI MÁY",
+        "banner_safe_eject": "ĐÃ NGẮT KẾT NỐI AN TOÀN: ĐƯỢC PHÉP RÚT USB",
+        "banner_error": "CÓ USB CHƯA ĐẠT (NG) HOẶC CHƯA NGẮT XONG: XEM CHI TIẾT BÊN DƯỚI",
+        "step_1": "1. Format FAT32",
+        "step_2": "2. Copy vào USB",
+        "step_3": "3. Kiểm tra lại USB",
+        "step_4": "4. Ngắt USB an toàn",
+        "group_source": "1. Chọn loại máy và danh sách phần mềm",
+        "lbl_machine": "Loại máy / thư mục kho:",
+        "lbl_custom_source": "Hoặc chọn thư mục nguồn khác:",
+        "lbl_shipment_txt": "Chọn file hướng xuất (.txt):",
+        "btn_browse": "Chọn...",
+        "btn_load_txt": "Nạp file .txt",
+        "btn_clear_list": "Xóa danh sách",
+        "soft_placeholder": "Nhập mã phần mềm (cách nhau bởi dấu phẩy hoặc xuống dòng). Ví dụ: SC4N_S000.D01.004, ES_SKIP.ON",
+        "group_usbs": "2. Danh sách USB đang cắm qua Hub (tự cập nhật khi cắm/rút)",
+        "btn_refresh_usb": "Quét lại USB",
+        "btn_select_all_usb": "Chọn tất cả",
+        "btn_run_pipeline": "FORMAT, COPY & KIỂM TRA USB",
+        "btn_retry_failed": "Chép lại riêng USB lỗi",
+        "btn_urgent_check": "Kiểm tra gấp (Tự kiểm tra thay Văn phòng)",
+        "chk_auto_eject": "Tự ngắt kết nối USB an toàn khi kiểm tra đạt OK",
+        "chk_hash": "Đối chiếu mã băm SHA-256 từng file",
+        "tab_usb_check": "Kiểm tra USB từ file .zip gốc",
+        "tab_folder_compare": "So sánh 2 thư mục & Tạo thư mục đối chứng",
+        "tab_find_file": "Tìm kiếm file nhanh",
+        "btn_run_check": "BẮT ĐẦU KIỂM TRA & NGẮT USB AN TOÀN",
+        "group_prep_master": "Tạo thư mục đối chứng từ kho .zip",
+        "lbl_src_zip": "Thư mục nguồn chứa .zip:",
+        "lbl_dst_master": "Thư mục đích lưu file giải nén:",
+        "btn_copy_flatten": "Copy & Giải nén phẳng",
+        "group_compare_2": "So sánh 2 thư mục bất kỳ",
+        "lbl_folder_1": "Thư mục 1 (thường là USB):",
+        "lbl_folder_2": "Thư mục 2 (đối chứng):",
+        "btn_compare": "So sánh",
+        "btn_clear_result": "Xóa kết quả",
+        "lbl_find_root": "Thư mục gốc để tìm:",
+        "lbl_find_pattern": "Tên file hoặc mẫu (ví dụ: setup*, *.zip):",
+        "btn_find": "Tìm file",
+        "btn_open_location": "Mở thư mục chứa file",
+        "btn_copy_path": "Copy đường dẫn",
+        "col_drive": "Ổ đĩa",
+        "col_label": "Nhãn",
+        "col_size": "Dung lượng",
+        "col_serial": "Mã Serial",
+        "col_status": "Kết quả",
+        "col_file": "Tên file",
+        "col_path": "Đường dẫn đầy đủ",
+        "result_ok": "ĐẠT (OK)",
+        "result_ng": "KHÔNG ĐẠT (NG)",
+        "btn_close": "Đóng",
+        "urgent_title": "Xác nhận tự kiểm tra gấp",
+        "urgent_desc": "Dùng khi cần phát gấp xuống chuyền hoặc ngoài giờ hành chính. Hệ thống sẽ đối chiếu USB trực tiếp với file .zip gốc trong (WARNING) SOFT, gửi email thông báo cho nhóm Quản lý KTCT và lưu vào lịch sử kiểm tra.",
+        "urgent_reason_label": "Lý do kiểm tra gấp:",
+        "urgent_confirm_chk": "Tôi xác nhận tự chịu trách nhiệm thực hiện kiểm tra gấp thay nhóm Quản lý KTCT.",
+        "btn_urgent_start": "Bắt đầu kiểm tra gấp",
+        "history_title": "Lịch sử Copy & Kiểm tra USB",
+        "btn_export_excel": "Xuất ra Excel (.xlsx)",
+        "extract_title": "Giải nén file .zip mới (giữ nguyên file .zip gốc)",
+        "extract_btn": "Giải nén và cất file .zip vào ZIP_GOC",
+        "msg_warn": "Cảnh báo",
+        "msg_error": "Lỗi",
+        "msg_info": "Thông báo",
     },
     "zh": {
-        "window_title": "USB 软件复制调整工具（USB 专用版）_裴德荣_PTHTCT_ver",
-        "warning_text": "使用前请仔细阅读使用说明",
-        "about_btn": "功能介绍",
-        "main_tab": "主要功能",
-        "auto_download_tab": "自动下载软件",
-        "zip_group": "解压 ZIP",
-        "zip_placeholder": "包含 ZIP 文件的文件夹",
-        "browse_btn": "选择文件夹",
-        "extract_btn": "解压",
-        "copy_group": "文件夹复制",
-        "root_placeholder": "公共根目录",
-        "browse_root": "选择根目录",
-        "soft_placeholder": "软件列表（用逗号分隔）",
-        "clear_list": "清除列表",
-        "load_file_btn": "从文件选择",
-        "usb_list_label": "USB 列表：",
-        "refresh_usb": "刷新 USB 列表",
-        "clear_usb": "清除所有 USB 列表",
-        "copy_btn": "复制文件到 USB",
-        "format_group": "格式化 USB",
-        "format_list_label": "待格式化 USB 列表：",
-        "refresh_format": "刷新列表",
-        "format_btn": "格式化 USB",
-        "eject_group": "推出 USB",
-        "eject_list_label": "当前连接的 USB 列表：",
-        "eject_all": "推出所有 USB",
-        "login_group": "登录信息",
-        "username_label": "用户名：",
-        "password_label": "密码：",
-        "username_placeholder": "输入用户名",
-        "password_placeholder": "输入密码",
-        "update_login": "更新登录信息",
-        "file_group": "选择软件列表文件",
-        "file_placeholder": "软件列表文件路径",
-        "instruction_group": "使用说明",
-        "start_btn": "开始登录并下载",
-        "status_done": "已完成！",
-        "status_error": "发生了错误！",
-        "confirm_title": "确认",
-        "confirm_format": "您确定要格式化盘符 {} 吗？所有数据将被删除。",
-        "success_title": "成功",
-        "error_title": "错误",
-        "info_title": "通知",
-        "warning_title": "警告",
-        "lang_label": "语言 (Language):",
-        "login_warning": "请输入用户名和密码！",
-        "login_success": "登录信息已成功更新并保存！",
-        "selenium_not_ready": "应用程序需要 Selenium + ChromeDriver 才能运行。\n原因：",
-        "no_usb_to_format": "列表中没有要格式化的 USB。请点击“刷新列表”。",
-        "no_usb_to_eject": "没有可推出的 USB。",
-        "eject_success": "所有 USB 已成功推出。\n在从计算机拔出之前，请等待 USB 指示灯完全熄灭。",
-        "copy_success": "文件复制到 USB 已完成！",
-        "extract_success": "ZIP 解压已完成！",
-        "clear_usb_success": "USB 列表已清除。",
-        "no_usb_found": "未找到连接的 USB。",
-        "format_drive_success": "驱动器 {} 格式化成功。",
-        "format_process_done": "USB 格式化过程已结束。",
-        "load_file_success": "软件列表已从文件加载。",
-        "read_file_error": "无法读取文件：",
-        "select_zip_warning": "请选择包含 ZIP 文件的文件夹。",
-        "extract_done_msg": "已解压所选文件夹中的所有 ZIP 文件。\n原始 ZIP 文件已移至 OLD 文件夹。\n文件夹列表已保存至 {}",
-        "no_zip_warning": "在所选文件夹中未找到 ZIP 文件。",
-        "refresh_usb_warning": "复制前请刷新 USB 列表。",
-        "no_soft_warning": "请输入要复制的软件列表。",
-        "no_match_warning": "未找到匹配项：{}",
-        "no_folder_warning": "未找到适合复制的文件夹。",
-        "copy_done_msg": "已成功将 {} 个文件复制到 USB。\n日志保存在：{}",
-        "copy_error": "复制过程中发生错误：",
-        "save_login_error": "无法保存登录信息：",
-        "startup_error": "无法启动应用程序：\n",
-        "instruction_content": "1. 选择包含要下载的软件列表的文本文件\n2. 打开登录窗口\n3. 将鼠标光标置于用户名输入框中\n4. 点击“开始登录并下载”按钮\n5. 等待程序执行",
-        "about_text": """
-USB 软件复制调整工具（USB 专用版）
-版本 6.5 - 2025年12月18日
-作者：裴德荣 (Bui Duc Vinh)
-
-核心功能：
-
-1. 自动 ZIP 解压：
-   - 解压指定文件夹中的所有 ZIP 文件，自动创建子文件夹。
-   - 将解压后的 ZIP 文件移动到 OLD 文件夹。
-   - 导出已解压文件夹列表。
-
-2. 软件复制到 USB：
-   - 选择根目录并输入软件列表（或从文件加载）。
-   - 自动查找并同时向多个 USB 复制软件文件夹。
-   - 详细记录复制过程日志。
-
-3. 批量格式化 USB：
-   - 显示当前连接的 USB 驱动器列表。
-   - 快速将多个 USB 格式化为 FAT32 格式，自动设置卷标。
-   - 通过自动关闭 USB 上打开的应用程序确保数据安全。
-
-4. 安全推出 USB：
-   - 一键同时推出所有 USB 驱动器。
-   - 处理推出失败时的操作向导。
-
-5. 自动下载软件：
-   - 自动登录并从指定列表下载软件。
-   - 进度跟踪，自动切换标签页并关闭旧标签页。
-   - 保存并轻松更新登录信息。
-
-重要提示：
-- 格式化/推出前请关闭 USB 上运行的所有应用程序。
-- 开始复制前请仔细检查软件列表。
-- 自动下载时请确保网络连接稳定。
-- 登录信息为每个用户独立存储。
-
-问题咨询/支持：裴德荣 (Bui Duc Vinh) - 热线：7159
-"""
-    }
+        "app_title": "USB 软件复制与核对工具",
+        "mode_copy": "复制软件到 USB",
+        "mode_check": "独立核对 / 对比 USB",
+        "btn_sync_roster": "同步人员名单",
+        "btn_history": "核对历史",
+        "btn_extract_zip": "解压新 ZIP",
+        "lang_label": "语言:",
+        "unregistered_banner": "当前账号不在人员名单中，已自动切换为只读模式。",
+        "readonly_banner": "独立核对模式：USB 只读（已锁定格式化与写入功能）",
+        "banner_idle": "插入 USB 集线器，选择软件列表后点击开始。",
+        "banner_busy": "正在写入或安全弹出：请勿拔出 USB",
+        "banner_safe_eject": "已安全弹出：现在可以拔出 USB",
+        "banner_error": "有 USB 未通过 (NG) 或未弹出，请查看详情",
+        "step_1": "1. FAT32 格式化",
+        "step_2": "2. 复制到 USB",
+        "step_3": "3. 回读校验 USB",
+        "step_4": "4. 安全弹出 USB",
+        "group_source": "1. 选择机型与软件清单",
+        "lbl_machine": "机型 / 仓库目录:",
+        "lbl_custom_source": "或选择其他源文件夹:",
+        "lbl_shipment_txt": "选择出货清单 (.txt):",
+        "btn_browse": "浏览...",
+        "btn_load_txt": "导入 .txt",
+        "btn_clear_list": "清空列表",
+        "soft_placeholder": "输入软件编号（逗号或换行分隔），例如: SC4N_S000.D01.004, ES_SKIP.ON",
+        "group_usbs": "2. 已连接的 USB 列表（插拔自动刷新）",
+        "btn_refresh_usb": "刷新 USB",
+        "btn_select_all_usb": "全选",
+        "btn_run_pipeline": "格式化、复制并校验 USB",
+        "btn_retry_failed": "仅重传失败的 USB",
+        "btn_urgent_check": "紧急自检（代管理组核对）",
+        "chk_auto_eject": "校验 OK 后自动安全弹出 USB",
+        "chk_hash": "逐文件比对 SHA-256 校验值",
+        "tab_usb_check": "从原始 .zip 核对 USB",
+        "tab_folder_compare": "文件夹对比与生成参考目录",
+        "tab_find_file": "快速查找文件",
+        "btn_run_check": "开始核对并安全弹出 USB",
+        "group_prep_master": "从 .zip 仓库生成参考目录",
+        "lbl_src_zip": "包含 .zip 的源目录:",
+        "lbl_dst_master": "解压目标目录:",
+        "btn_copy_flatten": "复制并平铺解压",
+        "group_compare_2": "对比任意两个文件夹",
+        "lbl_folder_1": "文件夹 1（通常为 USB）:",
+        "lbl_folder_2": "文件夹 2（参考）:",
+        "btn_compare": "开始对比",
+        "btn_clear_result": "清空结果",
+        "lbl_find_root": "查找根目录:",
+        "lbl_find_pattern": "文件名或通配符（例: setup*, *.zip）:",
+        "btn_find": "查找",
+        "btn_open_location": "打开所在文件夹",
+        "btn_copy_path": "复制路径",
+        "col_drive": "盘符",
+        "col_label": "卷标",
+        "col_size": "容量",
+        "col_serial": "序列号",
+        "col_status": "结果",
+        "col_file": "文件名",
+        "col_path": "完整路径",
+        "result_ok": "合格 (OK)",
+        "result_ng": "不合格 (NG)",
+        "btn_close": "关闭",
+        "urgent_title": "确认紧急自检",
+        "urgent_desc": "用于急需发线或非办公时间。系统将直接用 (WARNING) SOFT 原始 .zip 核对 USB，自动发邮件通知管理组并记录历史。",
+        "urgent_reason_label": "紧急原因:",
+        "urgent_confirm_chk": "我确认本次由工程人员代管理组执行紧急自检并承担责任。",
+        "btn_urgent_start": "开始紧急自检",
+        "history_title": "USB 复制与核对历史",
+        "btn_export_excel": "导出 Excel (.xlsx)",
+        "extract_title": "解压新 .zip 文件（保留原始 .zip）",
+        "extract_btn": "解压并将原 .zip 移入 ZIP_GOC",
+        "msg_warn": "警告",
+        "msg_error": "错误",
+        "msg_info": "提示",
+    },
+    "en": {
+        "app_title": "USB Software Copy & Verify Tool",
+        "mode_copy": "Copy Software to USB",
+        "mode_check": "Independent USB Check",
+        "btn_sync_roster": "Sync Users",
+        "btn_history": "Check History",
+        "btn_extract_zip": "Extract New ZIPs",
+        "lang_label": "Language:",
+        "unregistered_banner": "Account is not in the staff roster; opened in read-only mode for safety.",
+        "readonly_banner": "INDEPENDENT CHECK MODE: USB READ-ONLY (FORMAT & WRITE LOCKED)",
+        "banner_idle": "Plug USB drives into the hub, choose software, and start.",
+        "banner_busy": "WRITING / EJECTING: DO NOT UNPLUG USB DRIVES YET",
+        "banner_safe_eject": "SAFELY EJECTED: YOU MAY UNPLUG USB DRIVES",
+        "banner_error": "SOME DRIVES FAILED (NG) OR STAYED MOUNTED: CHECK DETAILS BELOW",
+        "step_1": "1. Format FAT32",
+        "step_2": "2. Copy to USB",
+        "step_3": "3. Verify Read-Back",
+        "step_4": "4. Safe Eject",
+        "group_source": "1. Select machine folder and software list",
+        "lbl_machine": "Machine / vault folder:",
+        "lbl_custom_source": "Or choose another source folder:",
+        "lbl_shipment_txt": "Select shipment list (.txt):",
+        "btn_browse": "Browse...",
+        "btn_load_txt": "Load .txt",
+        "btn_clear_list": "Clear List",
+        "soft_placeholder": "Enter software codes (comma or newline separated), e.g. SC4N_S000.D01.004, ES_SKIP.ON",
+        "group_usbs": "2. Connected USB drives on hub (auto-updates on plug/unplug)",
+        "btn_refresh_usb": "Rescan USB",
+        "btn_select_all_usb": "Select All",
+        "btn_run_pipeline": "FORMAT, COPY & VERIFY USB",
+        "btn_retry_failed": "Retry Failed Drives Only",
+        "btn_urgent_check": "Urgent Self-Check (On Behalf of Office)",
+        "chk_auto_eject": "Auto-eject USB drives safely when all checks pass OK",
+        "chk_hash": "Verify SHA-256 hash per file",
+        "tab_usb_check": "Verify USB from Original .zip",
+        "tab_folder_compare": "Compare Folders & Build Reference",
+        "tab_find_file": "Find Files",
+        "btn_run_check": "START CHECK & SAFE EJECT",
+        "group_prep_master": "Build flattened reference folder from .zip",
+        "lbl_src_zip": "Source folder with .zip files:",
+        "lbl_dst_master": "Target reference folder:",
+        "btn_copy_flatten": "Copy & Flatten ZIPs",
+        "group_compare_2": "Compare any two folders",
+        "lbl_folder_1": "Folder 1 (usually USB):",
+        "lbl_folder_2": "Folder 2 (reference):",
+        "btn_compare": "Compare",
+        "btn_clear_result": "Clear Result",
+        "lbl_find_root": "Root search folder:",
+        "lbl_find_pattern": "Filename or wildcard (e.g. setup*, *.zip):",
+        "btn_find": "Search",
+        "btn_open_location": "Open Containing Folder",
+        "btn_copy_path": "Copy Path",
+        "col_drive": "Drive",
+        "col_label": "Label",
+        "col_size": "Size",
+        "col_serial": "Serial",
+        "col_status": "Result",
+        "col_file": "Filename",
+        "col_path": "Full Path",
+        "result_ok": "MATCHED (OK)",
+        "result_ng": "MISMATCHED (NG)",
+        "btn_close": "Close",
+        "urgent_title": "Confirm Urgent Self-Check",
+        "urgent_desc": "Use only for urgent line release or after hours. Drives are checked against original .zip files in (WARNING) SOFT, an email is sent to Office Management, and history is logged.",
+        "urgent_reason_label": "Reason:",
+        "urgent_confirm_chk": "I confirm taking responsibility for running this urgent check on behalf of Office Management.",
+        "btn_urgent_start": "Run Urgent Check",
+        "history_title": "USB Copy & Check History",
+        "btn_export_excel": "Export Excel (.xlsx)",
+        "extract_title": "Extract New .zip Files (Keep Originals)",
+        "extract_btn": "Extract and archive .zip to ZIP_GOC",
+        "msg_warn": "Warning",
+        "msg_error": "Error",
+        "msg_info": "Information",
+    },
+    "ja": {
+        "app_title": "USB ソフトコピー・照合ツール",
+        "mode_copy": "USB へソフトコピー",
+        "mode_check": "独立 USB 照合",
+        "btn_sync_roster": "名簿同期",
+        "btn_history": "照合履歴",
+        "btn_extract_zip": "新規 ZIP 解凍",
+        "lang_label": "言語:",
+        "unregistered_banner": "名簿未登録アカウントのため、安全上読み取り専用モードで開きました。",
+        "readonly_banner": "独立照合モード：USB 読み取り専用（フォーマット・書込ロック中）",
+        "banner_idle": "USB ハブに接続し、対象ソフトを選択して開始してください。",
+        "banner_busy": "処理中・取り出し中：まだ USB を抜かないでください",
+        "banner_safe_eject": "安全に取り出しました：USB を抜いて構いません",
+        "banner_error": "不合格 (NG) または未取り出しの USB があります",
+        "step_1": "1. FAT32 フォーマット",
+        "step_2": "2. USB へコピー",
+        "step_3": "3. USB 再読込照合",
+        "step_4": "4. 安全な取り出し",
+        "group_source": "1. 機種とソフト一覧の選択",
+        "lbl_machine": "機種 / 保管フォルダ:",
+        "lbl_custom_source": "または別ソースフォルダ:",
+        "lbl_shipment_txt": "出荷一覧 (.txt):",
+        "btn_browse": "参照...",
+        "btn_load_txt": ".txt 読込",
+        "btn_clear_list": "一覧クリア",
+        "soft_placeholder": "ソフト名（カンマまたは改行区切り）例: SC4N_S000.D01.004, ES_SKIP.ON",
+        "group_usbs": "2. 接続中の USB 一覧（自動更新）",
+        "btn_refresh_usb": "再スキャン",
+        "btn_select_all_usb": "全選択",
+        "btn_run_pipeline": "フォーマット・コピー・照合を実行",
+        "btn_retry_failed": "失敗した USB のみ再コピー",
+        "btn_urgent_check": "緊急セルフ照合（管理係代行）",
+        "chk_auto_eject": "OK 後に自動で安全に取り出す",
+        "chk_hash": "ファイルごとに SHA-256 を照合",
+        "tab_usb_check": "元 .zip から USB を照合",
+        "tab_folder_compare": "フォルダ比較・基準作成",
+        "tab_find_file": "ファイル検索",
+        "btn_run_check": "照合開始して安全に取り出す",
+        "group_prep_master": ".zip 倉庫から基準フォルダを作成",
+        "lbl_src_zip": ".zip ソースフォルダ:",
+        "lbl_dst_master": "出力フォルダ:",
+        "btn_copy_flatten": "コピー＆フラット解凍",
+        "group_compare_2": "任意の 2 フォルダを比較",
+        "lbl_folder_1": "フォルダ 1 (通常は USB):",
+        "lbl_folder_2": "フォルダ 2 (基準):",
+        "btn_compare": "比較",
+        "btn_clear_result": "結果クリア",
+        "lbl_find_root": "検索ルート:",
+        "lbl_find_pattern": "ファイル名 / パターン (例: setup*, *.zip):",
+        "btn_find": "検索",
+        "btn_open_location": "フォルダを開く",
+        "btn_copy_path": "パスをコピー",
+        "col_drive": "ドライブ",
+        "col_label": "ラベル",
+        "col_size": "容量",
+        "col_serial": "シリアル",
+        "col_status": "結果",
+        "col_file": "ファイル名",
+        "col_path": "フルパス",
+        "result_ok": "一致 (OK)",
+        "result_ng": "不一致 (NG)",
+        "btn_close": "閉じる",
+        "urgent_title": "緊急セルフ照合の確認",
+        "urgent_desc": "ライン緊急出荷や時間外用です。(WARNING) SOFT の元 .zip と USB を照合し、管理係へ自動メール通知して履歴に記録します。",
+        "urgent_reason_label": "緊急理由:",
+        "urgent_confirm_chk": "管理係代行として緊急照合を実施することに同意します。",
+        "btn_urgent_start": "緊急照合を実行",
+        "history_title": "USB コピー・照合履歴",
+        "btn_export_excel": "Excel 出力 (.xlsx)",
+        "extract_title": "新規 .zip 解凍（元ファイル保持）",
+        "extract_btn": "解凍して元 .zip を ZIP_GOC へ移動",
+        "msg_warn": "警告",
+        "msg_error": "エラー",
+        "msg_info": "通知",
+    },
 }
+
+
+def tr(lang: str, key: str) -> str:
+    """Return translated string falling back to Vietnamese."""
+    table = TRANSLATIONS.get(lang) or TRANSLATIONS["vi"]
+    return table.get(key, TRANSLATIONS["vi"].get(key, key))

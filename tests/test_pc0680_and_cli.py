@@ -1,0 +1,125 @@
+"""Tests for PC0680 inbox sorter, vault audit, headless CLI, and offscreen PyQt5 role views."""
+
+from __future__ import annotations
+
+import json
+import os
+import zipfile
+
+import openpyxl
+import pytest
+
+import cli
+from core.auth_roster import RosterManager
+from core.machine_catalog import MachineCatalog
+from pc0680_box_sync.inbox_sorter import audit_warning_soft_vault, sort_inbox_into_vault
+from services.history_store import HistoryStore
+
+
+def _make_zip(zip_path, entries):
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        for name, data in entries.items():
+            zf.writestr(name, data)
+
+
+def test_pc0680_sort_inbox_archives_old_and_audits_vault(tmp_path):
+    inbox = tmp_path / "inbox"
+    vault = tmp_path / "vault"
+    inbox.mkdir()
+    vault.mkdir()
+    cat = MachineCatalog(dict_excel_path="", cache_file=str(tmp_path / "mc.json"))
+
+    # Seed old version inside Virgo2/ZIP_GOC
+    v2_zip = vault / "Virgo2" / "ZIP_GOC"
+    v2_zip.mkdir(parents=True)
+    _make_zip(v2_zip / "SC4N_S000.D01.003.zip", {"old.bin": b"v3"})
+
+    # Drop new version + unknown + corrupt zip into inbox
+    _make_zip(inbox / "SC4N_S000.D01.004.zip", {"new.bin": b"v4"})
+    _make_zip(inbox / "ZZZ9_0001.zip", {"u.bin": b"?"})
+    (inbox / "bad.zip").write_bytes(b"not a zip")
+
+    rep = sort_inbox_into_vault(str(inbox), str(vault), catalog=cat)
+    assert len(rep.sorted_items) == 1
+    assert rep.sorted_items[0]["machine"] == "Virgo2"
+    assert (vault / "Virgo2" / "ZIP_GOC" / "SC4N_S000.D01.004.zip").is_file()
+    assert (vault / "Virgo2" / "DA_GIAI_NEN" / "SC4N_S000.D01.004" / "new.bin").read_bytes() == b"v4"
+    assert (vault / "Virgo2" / "OLD" / "SC4N_S000.D01.003.zip").is_file()
+    assert rep.unclassified == ["ZZZ9_0001.zip"]
+    assert rep.corrupt_zips == ["bad.zip"]
+
+    # Audit detects missing .zip referenced in shipment txt
+    (vault / "Virgo2" / "shipment.txt").write_text("SC4N_S000.D01.004\nSC4N_81BR.001.001\n", encoding="utf-8")
+    audit = audit_warning_soft_vault(str(vault))
+    assert audit["ok"] is False
+    assert audit["missing_count"] == 1
+    assert audit["missing"][0]["missing"] == "SC4N_81BR.001.001"
+
+
+def test_cli_compare_folders_and_history(tmp_path, capsys):
+    f1 = tmp_path / "f1"
+    f2 = tmp_path / "f2"
+    f1.mkdir()
+    f2.mkdir()
+    (f1 / "x.bin").write_bytes(b"1234")
+    (f2 / "x.bin").write_bytes(b"1234")
+    assert cli.main(["compare-folders", "--target", str(f1), "--reference", str(f2), "--json"]) == 0
+    out_ok = json.loads(capsys.readouterr().out)
+    assert out_ok["ok"] is True
+
+    (f2 / "x.bin").write_bytes(b"1235")
+    assert cli.main(["compare-folders", "--target", str(f1), "--reference", str(f2), "--json"]) == 2
+    out_ng = json.loads(capsys.readouterr().out)
+    assert out_ng["ok"] is False
+
+    db = tmp_path / "h.db"
+    assert cli.main(["audit-history", "--db-path", str(db), "--json"]) == 0
+
+
+def test_gui_role_routing_offscreen(tmp_path, monkeypatch):
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    from PyQt5.QtWidgets import QApplication
+    from gui.main_window import MainWindow
+
+    app = QApplication.instance() or QApplication([])
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "DS KDTVN"
+    ws.append([])
+    ws.append([])
+    ws.append([])
+    ws.append(["STT", "Mã nhân viên", "Mã thành viên", "Họ và tên", "Phòng", "Phòng ban", "Công đoạn mặc định", "Bộ phận", "Dòng máy", "Mã code", "Tài khoản Windows", "Tài khoản TVN", "Mail", "Quyền"])
+    ws.append([1, "VN990001", "A_QL", "Alice", "Quản lý KTCT", "Quản lý KTCT", "", "PE", "", "1412000039", r"D\t990001", "t990001", "a@example.test", ""])
+    ws.append([2, "VN990002", "B_Tech", "Bob", "KTCT Cơ 2", "Cơ 2.1", "", "PE", "Virgo2", "1412000089", r"D\t990002", "t990002", "b@example.test", ""])
+    ws.append([3, "VN990003", "C_Adm", "Carol", "Phát triển hệ thống chế tạo", "PTHTCT", "", "PE", "", "1412000106", r"D\t990003", "t990003", "c@example.test", "Admin"])
+    xlsx = tmp_path / "r.xlsx"
+    wb.save(xlsx)
+    wb.close()
+
+    roster = RosterManager(excel_paths=[str(xlsx)], cache_file=str(tmp_path / "c.json"))
+    roster.sync_from_excel()
+    hist = HistoryStore(local_db_path=str(tmp_path / "h.db"), shared_dir="")
+
+    # Office view: strictly read-only, copy_view must NOT exist
+    w_off = MainWindow(roster_manager=roster, history_store=hist, windows_username_override="t990001", check_updates=False)
+    assert w_off.copy_view is None
+    assert w_off.check_view is not None
+    assert w_off.mode_copy_btn is None
+    w_off.close()
+
+    # Tech view: copy_view only
+    w_tech = MainWindow(roster_manager=roster, history_store=hist, windows_username_override="t990002", check_updates=False)
+    assert w_tech.copy_view is not None
+    assert w_tech.check_view is None
+    for lang_idx in range(4):
+        w_tech._on_lang_changed(lang_idx)
+    w_tech.close()
+
+    # Admin view: both views & switcher
+    w_adm = MainWindow(roster_manager=roster, history_store=hist, windows_username_override="t990003", check_updates=False)
+    assert w_adm.copy_view is not None
+    assert w_adm.check_view is not None
+    assert w_adm.mode_copy_btn is not None
+    w_adm.close()
+    assert app is not None

@@ -1,17 +1,17 @@
 # -*- mode: python ; coding: utf-8 -*-
-
+# Lean PyQt5 desktop build (no Tkinter, no Selenium, upx=False for corporate EDR hygiene)
 
 a = Analysis(
     ['main.py'],
     pathex=[],
     binaries=[],
-    datas=[('icon/pmusb.ico', '.'), ('images', 'images')],
-    hiddenimports=[],
+    datas=[('icon/pmusb.ico', '.'), ('icon/compare_soft.ico', '.')],
+    hiddenimports=['win32com.client', 'openpyxl'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
-    noarchive=False,
+    excludes=['tkinter', '_tkinter', 'selenium', 'webdriver_manager', 'pyautogui', 'pyperclip'],
+    noarchive=True,
     optimize=0,
 )
 pyz = PYZ(a.pure)
@@ -21,7 +21,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='CopySoftUSB_new_ver6.5',
+    name='USBSoftManager_ver7.0.0',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -41,5 +41,5 @@ coll = COLLECT(
     strip=False,
     upx=False,
     upx_exclude=[],
-    name='CopySoftUSB_new_ver6.5',
+    name='USBSoftManager_ver7.0.0',
 )

@@ -1,69 +1,68 @@
-# Phần mềm Copy & Kiểm tra USB (`pm_dc_giainen_copy_format_eject_usb`)
+# Phần mềm Copy & Kiểm tra Soft USB v7.0
 
-Kho mã nguồn hiện lưu 2 công cụ nội bộ đang dùng để chuẩn bị, copy, đối chiếu (`OK/NG`), format và tháo USB phần mềm điều chỉnh:
+Ứng dụng Desktop gọn nhẹ (PyQt5) hợp nhất `CopySoftUSB v6.5` và `CompareSoft v1.5`, tự động mở đúng màn hình theo vai trò từ danh sách nhân sự chung `DS KDTVN`, đồng thời tách riêng công cụ tải phần mềm từ Box về chạy trên máy chủ `PC0680`.
 
-1. **CopySoftUSB v6.5 (PyQt5)**
-   - Bản tách module (làm nền hợp nhất): `main.py`, `core/`, `services/`, `gui/`
-   - Bản file đơn tham chiếu: `Phanmem_copySoft_USB_phienbandungriengUSB_18.12.2025.py`
-2. **CompareSoft v1.5 (Tkinter)**
-   - Bản mới nhất: `phanmemsosanhfiletrongfolder_ver1.5.py` (copy và giải nén phẳng từ kho `.zip`, so sánh 2 thư mục `OK/NG`, tìm file wildcard)
+## Kiến trúc 2 khối
 
-Kế hoạch refactor v2 (tách riêng phần mềm Desktop theo vai trò Kỹ thuật / Quản lý KTCT dựa trên `Nguoidung_phanquyen.xlsm` và tách riêng công cụ tải Box về `PC0680`) nằm tại [refactor-usb-soft-manager.md](refactor-usb-soft-manager.md).
+1. **Phần mềm Desktop trên máy cá nhân (`main.py`, `USBSoftManager.spec`)**
+   - Không còn Tkinter và không còn Selenium/ChromeDriver trong bản cài máy cá nhân (`upx=False`, `noarchive=True`).
+   - Tự nhận diện tài khoản Windows đối chiếu danh sách nhân sự chung (`DS KDTVN`):
+     - Nhóm **Quản lý KTCT (`1412000039`)**: mở thẳng màn hình **Kiểm tra / So sánh USB** (chỉ đọc USB, khóa Format và ghi đè), tự giải nén tạm từ file `.zip` gốc để kiểm tra đồng loạt các USB trên Hub.
+     - Nhóm **Kỹ thuật**: mở thẳng màn hình **Copy soft vào USB** với nút duy nhất chạy liền 4 bước: Format FAT32 (chặn cứng ổ cố định `C:`, `D:`), Copy ép ghi (`fsync`), tự đọc ngược kiểm tra từng USB (kèm SHA-256), và tự ngắt kết nối USB an toàn khi đạt `OK`. Hỗ trợ nút **Chép lại riêng USB lỗi** và chế độ **Kiểm tra gấp** (tự gửi email Outlook cho nhóm Quản lý KTCT kèm ghi lịch sử).
+     - **Admin**: chuyển qua lại được cả 2 chế độ và đồng bộ danh sách nhân sự.
+   - Tự nhận USB cắm/rút qua Hub bằng sự kiện Windows `WM_DEVICECHANGE`.
 
-## Cấu trúc thư mục mã nguồn
+2. **Công cụ tải Box và sắp xếp kho chạy riêng trên `PC0680` (`pc0680_box_sync/`)**
+   - Tải `.zip` bằng phiên Chrome cố định trên `PC0680`.
+   - Kiểm tra CRC file nén, tra mã máy 4 ký tự chuẩn từ `pm_sosanhbom`, tự cất bản cũ vào `OLD\`, giữ file `.zip` gốc ở `ZIP_GOC\` và bản giải nén ở `DA_GIAI_NEN\`.
+   - Tích hợp `pc0680_box_sync/SKILL.md` và `cli.py` trả JSON với mã thoát `0 = OK`, `2 = NG`, `3 = Lỗi` để chạy định kỳ trên Cron.
+
+## Cấu trúc thư mục
 
 ```text
 .
-├── main.py                                                 # Entry point CopySoftUSB v6.5 (modular)
-├── core/
-│   ├── config.py                                           # Đọc config.local.json + version
-│   ├── i18n.py                                             # Đa ngôn ngữ vi / zh / en / ja
-│   └── logger.py                                           # Ghi log (%APPDATA%\USB_Copy_Soft\logs)
-├── services/
-│   ├── automation.py                                       # Selenium DOM cho Box (sẽ tách về PC0680)
-│   ├── file_manager.py                                     # Giải nén ZIP, tìm folder, copy nhiều USB
-│   └── usb_manager.py                                      # Quét USB (Win32 API), format FAT32, eject
-├── gui/
-│   └── main_window.py                                      # Giao diện PyQt5
-├── Phanmem_copySoft_USB_phienbandungriengUSB_18.12.2025.py # Tham chiếu monolithic v6.5
-├── phanmemsosanhfiletrongfolder_ver1.5.py                  # Tham chiếu CompareSoft v1.5 (Tkinter)
-├── CopySoftUSB_new_ver6.5.spec                             # PyInstaller spec (upx=False)
-├── phanmemsosanhfiletrongfolder_ver1.5.spec                # PyInstaller spec (upx=False)
-├── convert_icon.py                                         # Tiện ích tạo icon .ico
-├── sip.py                                                  # Shim PyQt5.sip cho PyInstaller
-├── icon/                                                   # Icon ứng dụng (pmusb.ico, compare_soft.*)
-├── images/                                                 # Ảnh mẫu giao diện cũ
-├── requirements.txt
-└── refactor-usb-soft-manager.md
+├── main.py                      # Điểm chạy giao diện PyQt5
+├── cli.py                       # CLI không giao diện (JSON) cho Cron / kiểm tra nhanh
+├── core/                        # Cấu hình, log, đồng bộ nhân sự, từ điển loại máy, i18n, QThread
+├── services/                    # Quản lý USB, file/ZIP, đối chiếu 1 lượt, lịch sử SQLite, Outlook, updater
+├── gui/                         # Giao diện Kỹ thuật, Văn phòng chỉ đọc, hộp thoại OK/NG, Kiểm tra gấp
+├── pc0680_box_sync/             # Công cụ tải Box và sắp xếp thư mục chạy trên PC0680 + SKILL.md
+├── tests/                       # Bộ kiểm thử tự động pytest
+├── USBSoftManager.spec          # Cấu hình đóng gói PyInstaller (upx=False, noarchive=True)
+├── requirements.txt             # Thư viện máy cá nhân
+└── requirements-pc0680.txt      # Thư viện riêng cho máy PC0680 (Selenium)
 ```
 
 ## Cấu hình cục bộ (`config.local.json`)
 
-Thông tin đường dẫn mạng nội bộ, URL đăng nhập và tài khoản không được lưu trong kho mã nguồn này. Tạo file `config.local.json` (đã nằm trong `.gitignore`) tại thư mục gốc dự án hoặc `%APPDATA%\USB_Copy_Soft\app_config.json` theo mẫu sau:
+Đường dẫn mạng nội bộ và URL không lưu trên GitHub. Tạo file `config.local.json` (được `.gitignore` bỏ qua) tại thư mục gốc hoặc `%APPDATA%\USB_Soft_Manager\app_config.json`:
 
 ```json
 {
-  "copy_usb_update_folders": [
-    "\\\\server\\share\\copy_soft_usb_updates"
+  "roster_excel_paths": [
+    "\\\\server\\share\\Danhsachthanhvien.xlsx"
   ],
-  "compare_soft_update_folders": [
-    "\\\\server\\share\\compare_soft_updates"
+  "machine_dict_excel_path": "\\\\server\\share\\file_loaimay_nhommail.xlsx",
+  "warning_soft_root": "\\\\server\\share\\(WARNING) SOFT",
+  "shared_app_data_dir": "\\\\server\\share\\USB_Soft_Manager",
+  "update_folders": [
+    "\\\\server\\share\\USB_Soft_Manager\\releases"
   ],
   "box_sso_url": "https://your-org.okta.example/app/box/sso/saml",
   "box_main_url": "https://your-org.ent.box.example/folder/0"
 }
 ```
 
-## Cài đặt & chạy từ mã nguồn
+## Chạy thử và kiểm thử
 
 ```powershell
 pip install -r requirements.txt
-
-# Chạy CopySoftUSB v6.5 (bản modular)
+pytest tests/ -q
 python main.py
-
-# Chạy CompareSoft v1.5 (Tkinter)
-python phanmemsosanhfiletrongfolder_ver1.5.py
 ```
 
-Repo này chỉ lưu mã nguồn và tài liệu. File đóng gói `.exe`, `.zip`, `.7z`, bản sao lưu cũ và cấu hình nội bộ được loại bỏ qua `.gitignore`.
+Đóng gói bản máy cá nhân:
+
+```powershell
+pyinstaller USBSoftManager.spec
+```

@@ -1,44 +1,39 @@
-import sys
+"""Desktop entry point for USB Software Manager v7.0."""
+
+from __future__ import annotations
+
 import os
-from PyQt5.QtWidgets import QApplication, QMessageBox
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from PyQt5.QtGui import QFont
+from PyQt5.QtWidgets import QApplication, QMessageBox
 
-# Ensure the parent directory is in sys.path if running from another location
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-
+from core import config
 from core.logger import write_log
-from core.config import mei_path
-from gui.main_window import ZipExtractAndFolderCopyApp
+from gui.main_window import MainWindow
 
-def main():
+
+def main() -> int:
     try:
         app = QApplication(sys.argv)
-        app.setStyle('Fusion')
-        font = QFont("Segoe UI", 9)
-        app.setFont(font)
-        
-        try:
-            if hasattr(sys, '_MEIPASS'):
-                import core.config
-                core.config.mei_path = sys._MEIPASS
-                write_log(f"Đường dẫn MEIPASS: {sys._MEIPASS}")
-                write_log(f"Thư mục hiện tại: {os.getcwd()}")
-                write_log(f"Thư mục tạm thời: {os.environ.get('TEMP')}")
-                write_log(f"Thư mục AppData: {os.environ.get('APPDATA')}")
-                
-                image_files = ['search_bar.png', 'download_button.png', 'Box_image.png']
-                for image in image_files:
-                    image_path = os.path.join(sys._MEIPASS, 'images', image)
-                    write_log(f"File {image} tồn tại: {os.path.exists(image_path)}")
-        except Exception as e:
-            write_log(f"Lỗi khi kiểm tra đường dẫn: {str(e)}", True)
-        
-        window = ZipExtractAndFolderCopyApp()
-        window.show()
-        sys.exit(app.exec_())
-    except Exception as e:
-        QMessageBox.critical(None, "Lỗi / Error", f"Không thể khởi động ứng dụng / Could not start application:\n{str(e)}")
-        sys.exit(1)
+        app.setStyle("Fusion")
+        app.setFont(QFont("Segoe UI", 9))
+
+        if hasattr(sys, "_MEIPASS"):
+            config.mei_path = getattr(sys, "_MEIPASS")
+            write_log(f"Started frozen app from {config.mei_path}")
+
+        user_override = os.getenv("USB_SOFT_MOCK_USER") or None
+        win = MainWindow(windows_username_override=user_override)
+        win.show()
+        return app.exec_()
+    except Exception as exc:
+        write_log(f"Fatal startup error: {exc}", error=True)
+        QMessageBox.critical(None, "Lỗi khởi động", str(exc))
+        return 1
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

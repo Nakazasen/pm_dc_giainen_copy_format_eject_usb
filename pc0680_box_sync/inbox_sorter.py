@@ -1,0 +1,149 @@
+"""Sort downloaded .zip archives into (WARNING) SOFT/<Machine>/{ZIP_GOC,DA_GIAI_NEN,OLD} and audit vault."""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import zipfile
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional
+
+from core.machine_catalog import MachineCatalog, discover_shipment_txt_files
+from services.file_manager import _build_term_regex, _find_skip_file, _find_zip_match, read_software_list_file, safe_extract_zip
+
+
+@dataclass
+class SortReport:
+    """Summary of sorting .zip packages from inbox into the organized vault."""
+
+    sorted_items: List[Dict[str, str]] = field(default_factory=list)
+    archived_old: List[str] = field(default_factory=list)
+    unclassified: List[str] = field(default_factory=list)
+    corrupt_zips: List[str] = field(default_factory=list)
+
+
+def _package_family_key(filename: str) -> str:
+    """Extract package identity ignoring trailing version digits, e.g. SC4N_S000.D01.004 -> SC4N_S000."""
+    stem = os.path.splitext(os.path.basename(filename))[0].upper()
+    parts = stem.split("_")
+    if len(parts) >= 2:
+        code_head = parts[1].split(".", 1)[0]
+        return f"{parts[0]}_{code_head}"
+    return stem
+
+
+def verify_zip_integrity(zip_path: str) -> bool:
+    """Return True if ZIP archive opens cleanly and passes CRC testzip()."""
+    try:
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            return zf.testzip() is None
+    except Exception:
+        return False
+
+
+def sort_inbox_into_vault(
+    inbox_dir: str,
+    vault_root: str,
+    *,
+    catalog: Optional[MachineCatalog] = None,
+    delete_from_inbox: bool = False,
+) -> SortReport:
+    """Classify .zip archives in inbox_dir and copy/extract into <vault>/<Machine>/{ZIP_GOC,DA_GIAI_NEN}."""
+    cat = catalog or MachineCatalog()
+    report = SortReport()
+    if not os.path.isdir(inbox_dir):
+        raise FileNotFoundError(f"Không tìm thấy thư mục đầu vào: {inbox_dir}")
+
+    for name in sorted(os.listdir(inbox_dir)):
+        if not name.lower().endswith(".zip"):
+            continue
+        src_zip = os.path.join(inbox_dir, name)
+        if not os.path.isfile(src_zip):
+            continue
+        if not verify_zip_integrity(src_zip):
+            report.corrupt_zips.append(name)
+            continue
+
+        machine_folder = cat.classify_firmware_filename(name)
+        if not machine_folder:
+            report.unclassified.append(name)
+            continue
+
+        dest_machine_dir = os.path.join(vault_root, machine_folder)
+        zip_goc_dir = os.path.join(dest_machine_dir, "ZIP_GOC")
+        extracted_root = os.path.join(dest_machine_dir, "DA_GIAI_NEN")
+        old_dir = os.path.join(dest_machine_dir, "OLD")
+        os.makedirs(zip_goc_dir, exist_ok=True)
+        os.makedirs(extracted_root, exist_ok=True)
+
+        # Archive superseded versions of the same package family inside ZIP_GOC -> OLD
+        fam_key = _package_family_key(name)
+        for existing in sorted(os.listdir(zip_goc_dir)):
+            if not existing.lower().endswith(".zip") or existing.lower() == name.lower():
+                continue
+            if _package_family_key(existing) == fam_key:
+                os.makedirs(old_dir, exist_ok=True)
+                old_src = os.path.join(zip_goc_dir, existing)
+                old_dst = os.path.join(old_dir, existing)
+                if os.path.exists(old_dst):
+                    os.remove(old_dst)
+                shutil.move(old_src, old_dst)
+                report.archived_old.append(f"{machine_folder}/{existing}")
+
+        dest_zip = os.path.join(zip_goc_dir, name)
+        shutil.copy2(src_zip, dest_zip)
+        stem = os.path.splitext(name)[0]
+        target_extract = os.path.join(extracted_root, stem)
+        if os.path.isdir(target_extract):
+            shutil.rmtree(target_extract, ignore_errors=True)
+        safe_extract_zip(dest_zip, target_extract)
+
+        if delete_from_inbox:
+            os.remove(src_zip)
+
+        report.sorted_items.append({
+            "file": name,
+            "machine": machine_folder,
+            "zip_dest": dest_zip,
+            "extract_dest": target_extract,
+        })
+
+    return report
+
+
+def audit_warning_soft_vault(vault_root: str) -> Dict[str, object]:
+    """Scan shipment .txt files inside (WARNING) SOFT and flag packages missing original .zip files."""
+    if not os.path.isdir(vault_root):
+        raise FileNotFoundError(f"Không truy cập được thư mục kho: {vault_root}")
+
+    ignore_dirs = {"old", "pham mem", "program 確認結果", "2025"}
+    missing_records: List[Dict[str, str]] = []
+    checked_txt = 0
+
+    for mname in sorted(os.listdir(vault_root)):
+        if mname.lower() in ignore_dirs or mname.startswith("."):
+            continue
+        mpath = os.path.join(vault_root, mname)
+        if not os.path.isdir(mpath):
+            continue
+        for txt_fp in discover_shipment_txt_files(mpath):
+            checked_txt += 1
+            try:
+                codes = read_software_list_file(txt_fp)
+            except Exception:
+                continue
+            for code in codes:
+                if code.upper() in {"SKIP", "ES_SKIP.ON", "ES_SKIP"}:
+                    if not _find_skip_file(mpath):
+                        missing_records.append({"machine": mname, "txt": os.path.relpath(txt_fp, vault_root), "missing": code})
+                    continue
+                if not _find_zip_match(mpath, _build_term_regex(code)):
+                    missing_records.append({"machine": mname, "txt": os.path.relpath(txt_fp, vault_root), "missing": code})
+
+    return {
+        "ok": not missing_records,
+        "checked_txt_count": checked_txt,
+        "missing_count": len(missing_records),
+        "missing": missing_records,
+    }

@@ -1,0 +1,95 @@
+"""Unit tests for ZIP extraction, Zip-Slip protection, ES_SKIP.ON, single-pass compare, and search."""
+
+from __future__ import annotations
+
+import zipfile
+
+import pytest
+
+from services.file_manager import (
+    extract_all_zip,
+    parse_software_list_text,
+    resolve_and_stage_packages,
+    safe_extract_zip,
+)
+from services.file_search import find_files_by_name
+from services.folder_compare import compare_folders_once
+
+
+def _make_zip(zip_path, entries: dict[str, bytes]):
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for name, content in entries.items():
+            zf.writestr(name, content)
+
+
+def test_zip_slip_is_blocked(tmp_path):
+    bad_zip = tmp_path / "evil.zip"
+    _make_zip(bad_zip, {"../escape.txt": b"boom"})
+    with pytest.raises(ValueError, match="Zip-Slip"):
+        safe_extract_zip(str(bad_zip), str(tmp_path / "out"))
+
+
+def test_extract_all_zip_keeps_originals_in_zip_goc(tmp_path):
+    _make_zip(tmp_path / "SC4N_81BR.001.001.zip", {"lang.bin": b"abc"})
+    has_zip, txt_path, folders = extract_all_zip(str(tmp_path), archive_subdir="ZIP_GOC")
+    assert has_zip is True
+    assert folders == ["SC4N_81BR.001.001"]
+    assert (tmp_path / "ZIP_GOC" / "SC4N_81BR.001.001.zip").is_file()
+    assert (tmp_path / "SC4N_81BR.001.001" / "lang.bin").read_bytes() == b"abc"
+    assert txt_path and (tmp_path / "ten_folder_soft_da_giai_nen.txt").is_file()
+
+
+def test_resolve_stage_handles_s_prefix_skip_old_and_collisions(tmp_path):
+    vault = tmp_path / "vault"
+    zip_dir = vault / "ZIP_GOC"
+    old_dir = vault / "OLD"
+    zip_dir.mkdir(parents=True)
+    old_dir.mkdir(parents=True)
+
+    _make_zip(zip_dir / "SC4N_81BR.001.001.zip", {"inner/fw1.bin": b"111"})
+    _make_zip(zip_dir / "SC4N_81DK.001.001.zip", {"inner/fw1.bin": b"222"})
+    _make_zip(old_dir / "SC4N_9999.001.001.zip", {"inner/old.bin": b"000"})
+    (vault / "ES_SKIP.ON").write_bytes(b"")
+
+    codes = parse_software_list_text("C4N_81BR.001.001, SC4N_81DK.001.001\nES_SKIP.ON; C4N_9999.001.001")
+    stage = resolve_and_stage_packages(str(vault), codes, str(tmp_path / "stage"), require_zip=True)
+    assert stage.missing_items == ["C4N_9999.001.001 (không thấy file .zip gốc)"]
+    assert len(stage.collision_warnings) == 1
+    assert "fw1.bin" in stage.staged_files
+    assert "ES_SKIP.ON" in stage.staged_files
+
+
+def test_single_pass_compare_and_system_volume_ignore(tmp_path):
+    ref = tmp_path / "ref"
+    usb = tmp_path / "usb"
+    ref.mkdir()
+    usb.mkdir()
+    (ref / "a.bin").write_bytes(b"ABCD")
+    (usb / "a.bin").write_bytes(b"ABCD")
+    svi = usb / "System Volume Information"
+    svi.mkdir()
+    (svi / "WPSettings.dat").write_bytes(b"sysdata")
+
+    assert compare_folders_once(str(usb), str(ref), check_hash=True).is_ok is True
+
+    # Same size, different byte content -> caught by SHA-256!
+    (usb / "a.bin").write_bytes(b"ABCE")
+    rep_hash = compare_folders_once(str(usb), str(ref), check_hash=True)
+    assert rep_hash.is_ok is False
+    assert rep_hash.hash_diffs == ["a.bin"]
+
+    # Missing file
+    (usb / "a.bin").unlink()
+    rep_miss = compare_folders_once(str(usb), str(ref), check_hash=True)
+    assert rep_miss.is_ok is False
+    assert rep_miss.only_in_ref == ["a.bin"]
+
+
+def test_find_files_by_name(tmp_path):
+    sub = tmp_path / "m1"
+    sub.mkdir()
+    (sub / "SC4N_81BR.001.001.zip").write_bytes(b"x")
+    (tmp_path / "other.txt").write_text("y", encoding="utf-8")
+    hits = find_files_by_name(str(tmp_path), "SC4N*.zip")
+    assert len(hits) == 1
+    assert hits[0][0].endswith("SC4N_81BR.001.001.zip")
