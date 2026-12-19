@@ -79,3 +79,7 @@ Kiểm tra trước và phát hành lên thư mục mạng nội bộ (đọc `s
 python scripts/publish_release_to_nas.py --version 7.0.0 --dry-run
 python scripts/publish_release_to_nas.py --version 7.0.0
 ```
+
+Sau khi phát hành và kiểm tra lại SHA-256 trên NAS thành công, script tự giữ gọn cả hai nơi:
+- Trên NAS: chỉ giữ 1 bộ cài `Setup` hiện tại, 1 gói `.mpupdate` liền trước trong `release_update/`, và tối đa 1 bản cũ trong `old/`.
+- Trên máy đóng gói: tự xóa bản cũ trong `release_update/`, `release_artifacts/`, thư mục `dist/` dư và chỉ giữ 2 bản `apps/<ver>/` gần nhất để tạo bản vá `.mpdelta` (có thể chỉnh bằng `--local-apps-retain` hoặc tắt bằng `--no-prune-local-old`).

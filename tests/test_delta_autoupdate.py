@@ -355,6 +355,43 @@ def test_publish_release_to_mock_nas_atomic_and_preserves_db(tmp_path: Path) -> 
     assert compute_file_sha256(nas_rel / live_cat["package"]) == live_cat["sha256"]
 
 
+def test_publish_release_prunes_local_old_builds_and_keeps_two_app_bases(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    blob = b"Z" * 2048
+    for ver in ("6.9.0", "7.0.0", "7.0.1", "7.0.2"):
+        _build_synthetic_bundle(repo, ver, blob, f"v{ver}")
+    pb = pkg_mod.PackageBuilder(repo, version="7.0.2", bundle_local_config=False)
+    pb.clean_and_prepare()
+    pb.create_mpupdate_package(release_notes="Prune local test")
+    (repo / "release_artifacts" / "USBSoftManager_Setup_7.0.2.exe").write_bytes(b"MZ-702")
+
+    # Seed old local build outputs + redundant dist staging
+    (repo / "release_update" / "USBSoftManager-7.0.0.mpupdate").write_bytes(b"old-mp")
+    (repo / "release_update" / "USBSoftManager-6.9.0_to_7.0.0.mpdelta").write_bytes(b"old-d")
+    (repo / "release_artifacts" / "USBSoftManager_Setup_7.0.0.exe").write_bytes(b"old-setup")
+    dist_app = repo / "dist" / "USBSoftManager_App"
+    dist_app.mkdir(parents=True, exist_ok=True)
+    (dist_app / "dummy.bin").write_bytes(b"dup")
+    (repo / "dist" / "USBSoftManager_Launcher.exe").write_bytes(b"dup-l")
+
+    mock_nas = tmp_path / "mock_nas_local_prune"
+    mock_nas.mkdir(parents=True, exist_ok=True)
+    rc = nas_mod.publish_release("7.0.2", mock_nas, repo_root=repo, min_free_gb=0.0)
+    assert rc == 0
+
+    assert (repo / "apps" / "7.0.2").is_dir()
+    assert (repo / "apps" / "7.0.1").is_dir()
+    assert not (repo / "apps" / "7.0.0").exists()
+    assert not (repo / "apps" / "6.9.0").exists()
+    assert not (repo / "release_update" / "USBSoftManager-7.0.0.mpupdate").exists()
+    assert not (repo / "release_update" / "USBSoftManager-6.9.0_to_7.0.0.mpdelta").exists()
+    assert not (repo / "release_artifacts" / "USBSoftManager_Setup_7.0.0.exe").exists()
+    assert (repo / "release_update" / "USBSoftManager-7.0.2.mpupdate").is_file()
+    assert (repo / "release_artifacts" / "USBSoftManager_Setup_7.0.2.exe").is_file()
+    assert not dist_app.exists()
+    assert not (repo / "dist" / "USBSoftManager_Launcher.exe").exists()
+
+
 def test_parse_wait_for_pid_and_relaunch_command(tmp_path: Path) -> None:
     pid, rest = launcher_mod.parse_wait_for_pid_args(["--wait-for-pid", "1234", "--foreground"])
     assert pid == 1234

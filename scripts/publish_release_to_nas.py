@@ -23,7 +23,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from services.update_delivery import atomic_replace_with_retry, copy_file_with_retry  # noqa: E402
+from services.update_delivery import (  # noqa: E402
+    atomic_replace_with_retry,
+    copy_file_with_retry,
+    parse_version_tuple,
+)
 from services.update_security import (  # noqa: E402
     SafeArchiveExtractor,
     compute_file_sha256,
@@ -251,6 +255,78 @@ def _prune_archive_dir(
     return pruned
 
 
+def _prune_local_build_artifacts(
+    repo_root: Path,
+    *,
+    target_version: str,
+    keep_release_update_names: Set[str],
+    keep_setup_names: Set[str],
+    local_apps_retain: int = 2,
+    dry_run: bool = False,
+) -> List[str]:
+    """Prune obsolete local build outputs on the build machine after verified NAS publish."""
+    removed: List[str] = []
+
+    for sub_name, keep_set in (
+        ("release_update", keep_release_update_names),
+        ("release_artifacts", keep_setup_names),
+    ):
+        target_dir = repo_root / sub_name
+        if not target_dir.is_dir():
+            continue
+        for item in sorted(target_dir.iterdir()):
+            if not item.is_file() or not _is_prior_release_artifact(item.name, keep_set):
+                continue
+            if dry_run:
+                logger.info("[DRY-RUN] Would prune local old artifact: %s", item)
+            else:
+                item.unlink(missing_ok=True)
+                logger.info("Pruned local old artifact: %s", item)
+            removed.append(str(item.relative_to(repo_root)))
+
+    apps_dir = repo_root / "apps"
+    if apps_dir.is_dir():
+        protected_vers: Set[str] = {target_version}
+        curr_json = repo_root / "current.json"
+        if curr_json.is_file():
+            try:
+                active_ver = str(json.loads(curr_json.read_text(encoding="utf-8")).get("active_version") or "").strip()
+                if active_ver:
+                    protected_vers.add(active_ver)
+            except Exception:
+                pass
+        other_vers = [d for d in apps_dir.iterdir() if d.is_dir() and d.name not in protected_vers]
+        other_vers.sort(key=lambda d: (parse_version_tuple(d.name), d.name), reverse=True)
+        keep_extra = max(0, max(1, int(local_apps_retain)) - 1)
+        for victim in other_vers[keep_extra:]:
+            if dry_run:
+                logger.info("[DRY-RUN] Would prune local old app tree: %s", victim)
+            else:
+                shutil.rmtree(victim, ignore_errors=True)
+                logger.info("Pruned local old app tree: %s", victim)
+            removed.append(str(victim.relative_to(repo_root)))
+
+    dist_app = repo_root / "dist" / "USBSoftManager_App"
+    if dist_app.is_dir():
+        if dry_run:
+            logger.info("[DRY-RUN] Would prune redundant local dist dir: %s", dist_app)
+        else:
+            shutil.rmtree(dist_app, ignore_errors=True)
+            logger.info("Pruned redundant local dist dir: %s", dist_app)
+        removed.append("dist/USBSoftManager_App")
+
+    dist_launcher = repo_root / "dist" / "USBSoftManager_Launcher.exe"
+    if dist_launcher.is_file():
+        if dry_run:
+            logger.info("[DRY-RUN] Would prune redundant local dist launcher: %s", dist_launcher)
+        else:
+            dist_launcher.unlink(missing_ok=True)
+            logger.info("Pruned redundant local dist launcher: %s", dist_launcher)
+        removed.append("dist/USBSoftManager_Launcher.exe")
+
+    return removed
+
+
 def publish_release(
     target_version: str,
     nas_root: Path,
@@ -261,6 +337,8 @@ def publish_release(
     skip_archive_old: bool = False,
     retain_prior_mpupdate: int = 1,
     archive_retain_count: int = 1,
+    prune_local_old: bool = True,
+    local_apps_retain: int = 2,
     min_free_gb: float = 2.0,
 ) -> int:
     catalog, archives, setup_path, setup_sha, setup_size = validate_local_release(
@@ -275,7 +353,8 @@ def publish_release(
 
     nas_release_update = nas_root / "release_update"
     nas_old_root = nas_root / "old"
-    keep_release_update: Set[str] = {p.name for p, _, _ in archives} | {"latest.json"}
+    current_release_update_names: Set[str] = {p.name for p, _, _ in archives} | {"latest.json"}
+    keep_release_update: Set[str] = set(current_release_update_names)
     retained_prior = _select_retained_prior_mpupdates(
         nas_release_update,
         keep_release_update,
@@ -322,6 +401,15 @@ def publish_release(
                 retain_mpupdates=archive_retain_count,
                 dry_run=True,
             )
+        if prune_local_old:
+            _prune_local_build_artifacts(
+                repo_root,
+                target_version=target_version,
+                keep_release_update_names=current_release_update_names,
+                keep_setup_names=keep_setup_only,
+                local_apps_retain=local_apps_retain,
+                dry_run=True,
+            )
         return 0
 
     nas_release_update.mkdir(parents=True, exist_ok=True)
@@ -350,6 +438,16 @@ def publish_release(
             dry_run=False,
         )
 
+    if prune_local_old:
+        _prune_local_build_artifacts(
+            repo_root,
+            target_version=target_version,
+            keep_release_update_names=current_release_update_names,
+            keep_setup_names=keep_setup_only,
+            local_apps_retain=local_apps_retain,
+            dry_run=False,
+        )
+
     logger.info("Published USBSoftManager v%s atomically to %s", target_version, nas_root)
     return 0
 
@@ -363,6 +461,8 @@ def main() -> int:
     parser.add_argument("--skip-archive-old", action="store_true")
     parser.add_argument("--retain-prior-mpupdate", type=int, default=1)
     parser.add_argument("--archive-retain-count", type=int, default=1)
+    parser.add_argument("--no-prune-local-old", action="store_true", help="Disable automatic local old-build cleanup after publish")
+    parser.add_argument("--local-apps-retain", type=int, default=2, help="Number of local apps/<ver> trees to keep for delta bases (default: 2)")
     parser.add_argument("--min-free-gb", type=float, default=2.0)
     args = parser.parse_args()
 
@@ -379,6 +479,8 @@ def main() -> int:
         skip_archive_old=args.skip_archive_old,
         retain_prior_mpupdate=args.retain_prior_mpupdate,
         archive_retain_count=args.archive_retain_count,
+        prune_local_old=not args.no_prune_local_old,
+        local_apps_retain=max(1, args.local_apps_retain),
         min_free_gb=args.min_free_gb,
     )
 
