@@ -1,0 +1,65 @@
+# Python cache, testing & tooling
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Build artifacts & update staging
+build/
+dist/
+.staging/
+.updates/
+*.egg-info/
+*.egg
+
+# Binaries, installers & archives (GitHub code-only guardrail)
+*.exe
+*.msi
+*.portalupdate
+*.deltaupdate
+*.mpupdate
+*.mpdelta
+latest.json
+SHA256SUMS.txt
+*.zip
+*.7z
+*.rar
+
+# Legacy backups (may contain hardcoded credentials)
+backup/
+bk/
+*_backup*.py
+*.bak
+
+# Local configs, secrets, test lists & logs
+.env
+.env.*
+config.local.json
+*.local.json
+login_config.json
+test.txt
+logs/
+*.log
+*.tmp
+
+# Unused images & unrelated icons
+images/board-*.png
+images/old/
+icon/Icons8/
+icon/Icons8.zip
+icon/icon_qlcv.ico
+icon/doiduoifilexls.ico
+icon/barcode_reader.ico
+icon/sosanhexcel.ico
+icon/task.ico
+icon/translate.ico
+
+# OS metadata
+Thumbs.db
+[Dd]esktop.ini
+.DS_Store
