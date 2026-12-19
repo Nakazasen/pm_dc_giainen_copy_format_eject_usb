@@ -338,7 +338,7 @@ def publish_release(
     retain_prior_mpupdate: int = 1,
     archive_retain_count: int = 1,
     prune_local_old: bool = True,
-    local_apps_retain: int = 2,
+    local_apps_retain: int = 3,
     min_free_gb: float = 2.0,
 ) -> int:
     catalog, archives, setup_path, setup_sha, setup_size = validate_local_release(
@@ -367,7 +367,16 @@ def publish_release(
     latest_size = latest_path.stat().st_size
     latest_sha = compute_file_sha256(latest_path)
 
-    planned_bytes = sum(sz for _, _, sz in archives) + latest_size + setup_size
+    guide_path: Optional[Path] = repo_root / "docs" / "HUONG_DAN_SU_DUNG.html"
+    guide_size = 0
+    guide_sha = ""
+    if guide_path.is_file():
+        guide_size = guide_path.stat().st_size
+        guide_sha = compute_file_sha256(guide_path)
+    else:
+        guide_path = None
+
+    planned_bytes = sum(sz for _, _, sz in archives) + latest_size + setup_size + guide_size
     quota = _get_quota_free_bytes(nas_root)
     if quota is not None:
         avail_b, total_b = quota
@@ -392,6 +401,8 @@ def publish_release(
         logger.info("[DRY-RUN] Would flip %s LAST", nas_release_update / "latest.json")
         if setup_path:
             logger.info("[DRY-RUN] Would upload %s (%d bytes, %s)", setup_path.name, setup_size, setup_sha)
+        if guide_path:
+            logger.info("[DRY-RUN] Would upload %s (%d bytes, %s) -> %s", guide_path.name, guide_size, guide_sha, nas_root / guide_path.name)
         if not skip_archive_old:
             _archive_prior_files(nas_root, nas_old_root, keep_setup_only, dry_run=True)
             _archive_prior_files(nas_release_update, nas_old_root / "release_update", keep_release_update, dry_run=True)
@@ -427,6 +438,8 @@ def publish_release(
 
     if setup_path:
         _atomic_upload_and_verify(setup_path, nas_root / setup_path.name, setup_sha, setup_size)
+    if guide_path:
+        _atomic_upload_and_verify(guide_path, nas_root / guide_path.name, guide_sha, guide_size)
 
     if not skip_archive_old:
         _archive_prior_files(nas_root, nas_old_root, keep_setup_only, dry_run=False)
@@ -462,7 +475,7 @@ def main() -> int:
     parser.add_argument("--retain-prior-mpupdate", type=int, default=1)
     parser.add_argument("--archive-retain-count", type=int, default=1)
     parser.add_argument("--no-prune-local-old", action="store_true", help="Disable automatic local old-build cleanup after publish")
-    parser.add_argument("--local-apps-retain", type=int, default=2, help="Number of local apps/<ver> trees to keep for delta bases (default: 2)")
+    parser.add_argument("--local-apps-retain", type=int, default=3, help="Number of local apps/<ver> trees to keep for delta bases (default: 3)")
     parser.add_argument("--min-free-gb", type=float, default=2.0)
     args = parser.parse_args()
 

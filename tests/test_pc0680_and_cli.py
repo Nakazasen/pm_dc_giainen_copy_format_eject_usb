@@ -144,6 +144,14 @@ def test_gui_role_routing_offscreen(tmp_path, monkeypatch):
     assert w_tech.check_view is None
     assert "&&" in w_tech.copy_view.run_btn.text()
     assert "&&" in w_tech.copy_view.extract_zip_btn.text()
+    assert w_tech.help_btn is not None and w_tech.help_btn.toolTip()
+    assert w_tech.copy_view.run_btn.toolTip()
+    guide_path = w_tech.resolve_user_guide_path()
+    assert guide_path is not None and guide_path.is_file()
+    assert guide_path.stat().st_size < 250_000
+    guide_html = guide_path.read_text(encoding="utf-8")
+    for marker in ("lang-vi", "lang-zh", "lang-en", "lang-ja", "sim-box", "togglePlay"):
+        assert marker in guide_html
     from gui.dialogs import ZipExtractDialog
     dlg = ZipExtractDialog(w_tech, warning_soft_root=str(tmp_path), machine_names=["Polaris", "Virgo2"], lang="vi")
     assert dlg.rb_vault.isChecked()

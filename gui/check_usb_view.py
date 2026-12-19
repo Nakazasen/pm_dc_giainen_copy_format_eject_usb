@@ -334,6 +334,15 @@ class CheckUsbView(QWidget):
         self.search_table.setHorizontalHeaderLabels([tr(self.lang, "col_file"), tr(self.lang, "col_path")])
         self.open_loc_btn.setText(tr(self.lang, "btn_open_location"))
         self.copy_path_btn.setText(tr(self.lang, "btn_copy_path"))
+        self.machine_combo.setToolTip(tr(self.lang, "tip_machine"))
+        self.software_edit.setToolTip(tr(self.lang, "tip_software_edit"))
+        self.usb_table.setToolTip(tr(self.lang, "tip_usb_table"))
+        self.auto_eject_chk.setToolTip(tr(self.lang, "tip_auto_eject"))
+        self.hash_chk.setToolTip(tr(self.lang, "tip_hash"))
+        self.run_check_btn.setToolTip(tr(self.lang, "tip_run_check"))
+        self.prep_run_btn.setToolTip(tr(self.lang, "tip_copy_flatten"))
+        self.cmp_btn.setToolTip(tr(self.lang, "tip_compare_2"))
+        self.find_btn.setToolTip(tr(self.lang, "tip_find_file"))
 
     def _browse_dir(self, target: QLineEdit) -> None:
         folder = QFileDialog.getExistingDirectory(self, tr(self.lang, "btn_browse"))

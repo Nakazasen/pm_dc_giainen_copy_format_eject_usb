@@ -1,10 +1,10 @@
 {
   "name": "USBSoftManager",
-  "version": "7.0.1",
+  "version": "7.0.2",
   "channel": "stable",
   "policy": "HASH_ONLY_LAN",
   "database_schema": 1,
   "min_app_version": "7.0.0",
   "min_launcher_version": "1.0.0",
-  "notes": "Phiên bản 7.0.1: (1) Nâng cấp nút Nhập & Giải nén ZIP mới nổi bật trên màn hình Copy USB, hỗ trợ chọn lẻ nhiều file .zip hoặc cả thư mục Downloads để tự kiểm tra lỗi file nén, tự phân loại về đúng thư mục loại máy trong (WARNING) SOFT (cất bản cũ vào OLD, giữ .zip gốc ở ZIP_GOC, xả nén vào DA_GIAI_NEN) và điền luôn danh sách phần mềm vừa giải nén vào ô Copy USB; (2) Sửa lỗi hiển thị dấu & bị biến thành gạch chân phím tắt trên các nút bấm chính."
+  "notes": "Phiên bản 7.0.2: (1) Bổ sung sổ tay hướng dẫn tương tác trực quan HUONG_DAN_SU_DUNG.html (nút Hướng dẫn (F1) nổi bật trên thanh trên, hỗ trợ 4 ngôn ngữ VI/ZH/EN/JA, lọc theo vai trò và mô phỏng từng bước tự chạy như video cho 3 tình huống thực tế); (2) Ghi rõ 3 bước thao tác ngay trên băng thông báo chính và thêm chú thích giải nghĩa khi rê chuột lên từng nút bấm."
 }

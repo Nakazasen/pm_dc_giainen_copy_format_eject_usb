@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import ctypes
+import os
 import sys
 from pathlib import Path
 from typing import Optional
 
-from PyQt5.QtCore import QTimer
-from PyQt5.QtGui import QFont, QIcon
+from PyQt5.QtCore import QTimer, QUrl
+from PyQt5.QtGui import QDesktopServices, QFont, QIcon, QKeySequence
 from PyQt5.QtWidgets import (
     QComboBox,
     QHBoxLayout,
@@ -16,13 +17,14 @@ from PyQt5.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QPushButton,
+    QShortcut,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from core.auth_roster import RosterManager, UserProfile
-from core.config import CURRENT_VERSION, resolve_install_root
+from core.config import CURRENT_VERSION, PROJECT_ROOT, SHARED_APP_DATA_DIR, resolve_install_root
 from core.i18n import LANG_CODES, LANG_LABELS, tr
 from core.logger import get_resource_path
 from core.worker import TaskWorker
@@ -44,6 +46,28 @@ DBT_DEVICEREMOVECOMPLETE = 0x8004
 
 class MainWindow(QMainWindow):
     """Top-level window automatically displaying the right view per employee role."""
+
+    @staticmethod
+    def resolve_user_guide_path() -> Optional[Path]:
+        """Locate offline interactive HUONG_DAN_SU_DUNG.html across frozen, install, and NAS paths."""
+        candidates: list[Path] = []
+        if hasattr(sys, "_MEIPASS"):
+            candidates.append(Path(getattr(sys, "_MEIPASS")) / "docs" / "HUONG_DAN_SU_DUNG.html")
+        if getattr(sys, "frozen", False):
+            exe_dir = Path(sys.executable).resolve().parent
+            candidates.append(exe_dir / "_internal" / "docs" / "HUONG_DAN_SU_DUNG.html")
+            candidates.append(exe_dir / "docs" / "HUONG_DAN_SU_DUNG.html")
+        candidates.append(resolve_install_root() / "docs" / "HUONG_DAN_SU_DUNG.html")
+        candidates.append(Path(PROJECT_ROOT) / "docs" / "HUONG_DAN_SU_DUNG.html")
+        if SHARED_APP_DATA_DIR:
+            candidates.append(Path(SHARED_APP_DATA_DIR) / "HUONG_DAN_SU_DUNG.html")
+        for cand in candidates:
+            try:
+                if cand.is_file():
+                    return cand
+            except OSError:
+                continue
+        return None
 
     def __init__(
         self,
@@ -88,6 +112,8 @@ class MainWindow(QMainWindow):
 
         self._build_ui()
         self.retranslate_ui()
+        self._help_shortcut = QShortcut(QKeySequence("F1"), self)
+        self._help_shortcut.activated.connect(self.open_user_guide)
 
         if check_updates:
             QTimer.singleShot(1200, lambda: self._check_updates_async(manual=False))
@@ -126,9 +152,13 @@ class MainWindow(QMainWindow):
         self.history_btn.clicked.connect(lambda: HistoryDialog(self.history_store, self, self.lang).exec_())
         self.check_update_btn = QPushButton()
         self.check_update_btn.clicked.connect(self._on_check_update_clicked)
+        self.help_btn = QPushButton()
+        self.help_btn.setObjectName("helpBtn")
+        self.help_btn.clicked.connect(self.open_user_guide)
         header.addWidget(self.sync_roster_btn)
         header.addWidget(self.history_btn)
         header.addWidget(self.check_update_btn)
+        header.addWidget(self.help_btn)
 
         self.lang_label = QLabel()
         self.lang_combo = QComboBox()
@@ -206,13 +236,39 @@ class MainWindow(QMainWindow):
             self.mode_copy_btn.setText(tr(self.lang, "mode_copy"))
             self.mode_check_btn.setText(tr(self.lang, "mode_check"))
         self.sync_roster_btn.setText(tr(self.lang, "btn_sync_roster"))
+        self.sync_roster_btn.setToolTip(tr(self.lang, "tip_sync_roster"))
         self.history_btn.setText(tr(self.lang, "btn_history"))
+        self.history_btn.setToolTip(tr(self.lang, "tip_history"))
+        self.help_btn.setText(tr(self.lang, "btn_help"))
+        self.help_btn.setToolTip(tr(self.lang, "tip_help"))
+        self.check_update_btn.setToolTip(tr(self.lang, "tip_check_update"))
         self._refresh_update_button_text()
         self.lang_label.setText(tr(self.lang, "lang_label"))
         if self.copy_view:
             self.copy_view.retranslate_ui(self.lang)
         if self.check_view:
             self.check_view.retranslate_ui(self.lang)
+
+    def open_user_guide(self) -> None:
+        """Open standalone interactive HTML5 user guide synced to active UI language and role."""
+        guide_path = self.resolve_user_guide_path()
+        if guide_path is None:
+            expected = Path(PROJECT_ROOT) / "docs" / "HUONG_DAN_SU_DUNG.html"
+            QMessageBox.information(
+                self,
+                tr(self.lang, "btn_help"),
+                tr(self.lang, "help_missing_msg").format(path=expected),
+            )
+            return
+        url = QUrl.fromLocalFile(str(guide_path))
+        url.setQuery(f"lang={self.lang}&role={self.user.role.lower()}")
+        url.setFragment(self.lang)
+        if not QDesktopServices.openUrl(url):
+            try:
+                if sys.platform == "win32":
+                    os.startfile(str(guide_path))  # type: ignore[attr-defined]
+            except Exception as exc:
+                QMessageBox.warning(self, tr(self.lang, "msg_warn"), str(exc))
 
     def _sync_roster(self) -> None:
         ok, msg = self.roster_manager.sync_from_excel()

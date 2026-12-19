@@ -3,7 +3,7 @@
 
 #define AppName "USB Software Manager"
 #ifndef AppVersion
-  #define AppVersion "7.0.1"
+  #define AppVersion "7.0.2"
 #endif
 #define AppPublisher "PE Engineering Team"
 #define LauncherExe "USBSoftManager_Launcher.exe"
@@ -42,6 +42,7 @@ Source: "{#SourceRoot}\release.json"; DestDir: "{app}"; Flags: ignoreversion ski
 Source: "{#SourceRoot}\update_sources.default.json"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "{#SourceRoot}\update_sources.json"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "{#SourceRoot}\icon\pmusb.ico"; DestDir: "{app}\icon"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "{#SourceRoot}\docs\HUONG_DAN_SU_DUNG.html"; DestDir: "{app}\docs"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "{#SourceRoot}\apps\{#AppVersion}\*"; DestDir: "{app}\apps\{#AppVersion}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]

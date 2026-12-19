@@ -376,7 +376,7 @@ def test_publish_release_prunes_local_old_builds_and_keeps_two_app_bases(tmp_pat
 
     mock_nas = tmp_path / "mock_nas_local_prune"
     mock_nas.mkdir(parents=True, exist_ok=True)
-    rc = nas_mod.publish_release("7.0.2", mock_nas, repo_root=repo, min_free_gb=0.0)
+    rc = nas_mod.publish_release("7.0.2", mock_nas, repo_root=repo, local_apps_retain=2, min_free_gb=0.0)
     assert rc == 0
 
     assert (repo / "apps" / "7.0.2").is_dir()

@@ -266,6 +266,18 @@ class CopyUsbView(QWidget):
         self.run_btn.setText(tr(self.lang, "btn_run_pipeline"))
         self.retry_btn.setText(tr(self.lang, "btn_retry_failed"))
         self.urgent_btn.setText(tr(self.lang, "btn_urgent_check"))
+        self.machine_combo.setToolTip(tr(self.lang, "tip_machine"))
+        self.custom_source_edit.setToolTip(tr(self.lang, "tip_custom_source"))
+        self.shipment_combo.setToolTip(tr(self.lang, "tip_shipment_txt"))
+        self.load_txt_btn.setToolTip(tr(self.lang, "tip_shipment_txt"))
+        self.software_edit.setToolTip(tr(self.lang, "tip_software_edit"))
+        self.extract_zip_btn.setToolTip(tr(self.lang, "tip_extract_zip"))
+        self.usb_table.setToolTip(tr(self.lang, "tip_usb_table"))
+        self.auto_eject_chk.setToolTip(tr(self.lang, "tip_auto_eject"))
+        self.hash_chk.setToolTip(tr(self.lang, "tip_hash"))
+        self.run_btn.setToolTip(tr(self.lang, "tip_run_pipeline"))
+        self.retry_btn.setToolTip(tr(self.lang, "tip_retry_failed"))
+        self.urgent_btn.setToolTip(tr(self.lang, "tip_urgent_check"))
         self._set_banner("idle")
 
     def reload_machines(self) -> None:

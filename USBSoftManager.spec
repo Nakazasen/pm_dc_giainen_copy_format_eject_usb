@@ -10,6 +10,7 @@ a = Analysis(
         ('icon/compare_soft.ico', '.'),
         ('release.json', '.'),
         ('update_sources.default.json', '.'),
+        ('docs/HUONG_DAN_SU_DUNG.html', 'docs'),
     ],
     hiddenimports=[
         'win32com.client',

@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hướng dẫn sử dụng - USB Software Manager v7.0.2 (VI / ZH / EN / JA)</title>
+<style>
+  :root {
+    --primary: #0078D4;
+    --primary-dark: #025BA0;
+    --office: #0F766E;
+    --danger: #DC2626;
+    --warn: #D97706;
+    --ok: #16A34A;
+    --dark: #0F172A;
+    --slate: #1E293B;
+    --light: #F4F6F9;
+    --card: #FFFFFF;
+    --border: #CBD5E1;
+    --text: #1E293B;
+    --muted: #475569;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", "Yu Gothic", sans-serif;
+    background: var(--light);
+    color: var(--text);
+    line-height: 1.65;
+  }
+  /* Top Sticky Bar */
+  .top-nav {
+    position: fixed; top: 0; left: 0; right: 0; min-height: 60px;
+    background: linear-gradient(90deg, #0F172A 0%, #1E293B 100%);
+    border-bottom: 3px solid var(--primary);
+    color: #fff; padding: 8px 20px; z-index: 1000;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+  .brand-badge { background: var(--primary); padding: 4px 9px; border-radius: 5px; font-size: 12px; letter-spacing: 0.4px; }
+  .nav-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .pill-group {
+    display: flex; align-items: center; gap: 4px;
+    background: rgba(255,255,255,0.1); padding: 3px; border-radius: 7px;
+  }
+  .pill-btn {
+    border: none; background: transparent; color: #CBD5E1; font-size: 12px; font-weight: 700;
+    padding: 5px 10px; border-radius: 5px; cursor: pointer; transition: 0.15s;
+  }
+  .pill-btn:hover { background: rgba(255,255,255,0.16); color: #fff; }
+  .pill-btn.active { background: var(--primary); color: #fff; }
+  .role-btn.active[data-role="office"] { background: var(--office); }
+  .role-btn.active[data-role="admin"] { background: #B91C1C; }
+  .btn-print {
+    background: #334155; color: #fff; border: 1px solid #475569;
+    padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .btn-print:hover { background: var(--primary); border-color: var(--primary); }
+
+  /* Main Layout */
+  .wrapper { max-width: 1440px; margin: 78px auto 40px auto; padding: 0 18px; }
+  .layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .side-nav {
+    position: sticky; top: 78px; max-height: calc(100vh - 96px); overflow-y: auto;
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+  }
+  .toc-filter {
+    width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 13px; margin-bottom: 10px;
+  }
+  .side-nav ul { list-style: none; }
+  .side-nav li a {
+    display: block; padding: 6px 10px; border-radius: 6px; text-decoration: none;
+    color: var(--text); font-size: 13px; font-weight: 500; border-left: 3px solid transparent;
+  }
+  .side-nav li a:hover { background: #EFF6FF; color: var(--primary-dark); border-left-color: var(--primary); }
+  .side-nav li.sub a { padding-left: 22px; font-size: 12.5px; color: var(--muted); }
+  .content {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 30px 36px; box-shadow: 0 4px 16px rgba(15,23,42,0.04);
+  }
+  h1 { font-size: 25px; color: var(--dark); border-bottom: 2px solid #E2E8F0; padding-bottom: 10px; margin-bottom: 16px; }
+  h2 {
+    font-size: 19px; color: var(--dark); margin: 30px 0 12px 0;
+    border-left: 4px solid var(--primary); padding-left: 11px; scroll-margin-top: 84px;
+  }
+  h3 { font-size: 15.5px; color: var(--slate); margin: 18px 0 8px 0; scroll-margin-top: 84px; }
+  p { margin-bottom: 11px; font-size: 14.5px; }
+  ul, ol { margin-left: 22px; margin-bottom: 12px; font-size: 14.5px; }
+  li { margin-bottom: 5px; }
+  code {
+    background: #F1F5F9; border: 1px solid #E2E8F0; padding: 1px 6px; border-radius: 4px;
+    font-family: Consolas, Monaco, monospace; font-size: 13px; color: #0F172A;
+  }
+  .callout {
+    background: #F0F9FF; border: 1px solid #7DD3FC; border-left: 4px solid var(--primary);
+    border-radius: 6px; padding: 12px 16px; margin: 14px 0; font-size: 14px;
+  }
+  .callout-warn { background: #FFFBEB; border-color: #FCD34D; border-left-color: var(--warn); }
+  .callout-ok { background: #F0FDF4; border-color: #86EFAC; border-left-color: var(--ok); }
+  .callout-danger { background: #FEF2F2; border-color: #FCA5A5; border-left-color: var(--danger); }
+
+  .role-badge {
+    display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px;
+    border-radius: 999px; margin-left: 6px; vertical-align: middle;
+  }
+  .rb-tech { background: #DBEAFE; color: #1D4ED8; }
+  .rb-office { background: #CCFBF1; color: #0F766E; }
+  .rb-admin { background: #FEE2E2; color: #B91C1C; }
+  .rb-all { background: #E2E8F0; color: #334155; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+  .card {
+    background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px 16px;
+  }
+  .card h4 { font-size: 14.5px; color: var(--dark); margin-bottom: 6px; }
+  .num-dot {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 50%; background: var(--primary);
+    color: #fff; font-weight: 700; font-size: 12px; margin-right: 6px;
+  }
+  .num-dot.office { background: var(--office); }
+  .num-dot.warn { background: var(--warn); }
+
+  table { width: 100%; border-collapse: collapse; margin: 14px 0 20px 0; font-size: 13.5px; }
+  th {
+    background: #F1F5F9; text-align: left; padding: 9px 12px;
+    border: 1px solid #CBD5E1; color: var(--dark); font-weight: 700;
+  }
+  td { padding: 8px 12px; border: 1px solid #CBD5E1; vertical-align: top; }
+  tr:nth-child(even) td { background: #F8FAFC; }
+
+  /* Interactive Animated Walkthrough Simulator */
+  .sim-box {
+    background: #0F172A; border-radius: 12px; padding: 18px; color: #F8FAFC;
+    margin: 16px 0 24px 0; box-shadow: 0 10px 26px rgba(15,23,42,0.18);
+  }
+  .sim-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 12px;
+  }
+  .sim-title { font-weight: 700; font-size: 15px; color: #E0F2FE; }
+  .sim-scenarios { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sim-tab {
+    background: #1E293B; color: #CBD5E1; border: 1px solid #334155;
+    padding: 5px 11px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .sim-tab.active { background: #0284C7; color: #fff; border-color: #38BDF8; }
+  .sim-stage {
+    position: relative; background: #F4F6F9; color: #0F172A;
+    border-radius: 9px; padding: 12px; border: 2px solid #334155; overflow: hidden;
+    min-height: 292px;
+  }
+  .mock-win-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 6px; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 6px;
+    padding: 6px 10px; font-size: 11.5px; margin-bottom: 8px;
+  }
+  .mock-btn {
+    display: inline-block; padding: 4px 8px; border-radius: 5px;
+    border: 1px solid #CBD5E1; background: #FFFFFF; color: #0F172A;
+    font-size: 11px; font-weight: 600; transition: 0.25s;
+  }
+  .mock-btn.primary { background: #0078D4; color: #fff; border-color: #0078D4; }
+  .mock-btn.office { background: #0F766E; color: #fff; border-color: #0F766E; }
+  .mock-btn.zip { background: #EFF6FF; color: #0369A1; border: 1.5px solid #0284C7; }
+  .mock-btn.urgent { background: #FFFBEB; color: #92400E; border: 1.5px solid #D97706; }
+  .mock-btn.help { background: #FEF2F2; color: #B91C1C; border: 1.5px solid #DC2626; }
+  .mock-banner {
+    text-align: center; padding: 7px 10px; border-radius: 6px; font-size: 12px;
+    font-weight: 700; margin-bottom: 8px; background: #E0F2FE; color: #0369A1;
+    border: 1px solid #7DD3FC; transition: 0.25s;
+  }
+  .mock-banner.busy { background: #DC2626; color: #fff; border-color: #991B1B; }
+  .mock-banner.safe { background: #16A34A; color: #fff; border-color: #15803D; }
+  .mock-banner.readonly { background: #0F766E; color: #fff; border-color: #115E59; }
+  .mock-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+  .mock-step {
+    text-align: center; font-size: 11px; font-weight: 700; padding: 5px 4px;
+    border-radius: 5px; background: #E2E8F0; color: #475569; transition: 0.25s;
+  }
+  .mock-step.active { background: #0078D4; color: #fff; }
+  .mock-step.done { background: #DCFCE7; color: #166534; }
+  .mock-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .mock-panel {
+    background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 6px; padding: 9px;
+    font-size: 11.5px; transition: 0.25s;
+  }
+  .mock-panel h5 { font-size: 11.5px; margin-bottom: 6px; color: #1E293B; }
+  .mock-row {
+    background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 4px;
+    padding: 4px 7px; margin-bottom: 5px; font-family: Consolas, monospace; font-size: 11px;
+  }
+  .mock-usb { display: flex; justify-content: space-between; padding: 4px 6px; border-bottom: 1px solid #E2E8F0; font-size: 11px; }
+  .mock-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .sim-focus {
+    outline: 3px solid #F97316 !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px rgba(249,115,22,0.28) !important;
+    animation: pulseRing 1.2s infinite;
+  }
+  @keyframes pulseRing {
+    0% { box-shadow: 0 0 0 3px rgba(249,115,22,0.45); }
+    70% { box-shadow: 0 0 0 10px rgba(249,115,22,0); }
+    100% { box-shadow: 0 0 0 3px rgba(249,115,22,0.45); }
+  }
+  .sim-cursor {
+    position: absolute; width: 22px; height: 22px; pointer-events: none;
+    transition: left 0.55s cubic-bezier(.22,.61,.36,1), top 0.55s cubic-bezier(.22,.61,.36,1);
+    z-index: 20; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45));
+  }
+  .sim-caption {
+    background: #1E293B; border: 1px solid #334155; border-radius: 8px;
+    padding: 12px 14px; margin-top: 12px; display: flex; align-items: flex-start; gap: 12px;
+  }
+  .sim-step-num {
+    min-width: 30px; height: 30px; border-radius: 50%; background: #F97316;
+    color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 13px;
+  }
+  .sim-caption-title { font-weight: 700; color: #FDE68A; font-size: 14px; margin-bottom: 2px; }
+  .sim-caption-body { font-size: 13.5px; color: #E2E8F0; }
+  .sim-controls {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-top: 12px;
+  }
+  .sim-btn-group { display: flex; gap: 6px; }
+  .sim-ctrl-btn {
+    background: #334155; color: #fff; border: 1px solid #475569; padding: 6px 13px;
+    border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .sim-ctrl-btn.play { background: #16A34A; border-color: #22C55E; }
+  .sim-ctrl-btn:hover { filter: brightness(1.1); }
+  .sim-dots { display: flex; gap: 6px; align-items: center; flex: 1; justify-content: center; }
+  .sim-dot {
+    width: 32px; height: 8px; border-radius: 999px; background: #334155;
+    cursor: pointer; border: none; transition: 0.2s;
+  }
+  .sim-dot.active { background: #38BDF8; width: 46px; }
+
+  .lang-section { display: none; }
+  .lang-section.active { display: block; }
+  .role-hidden { display: none !important; }
+
+  .faq-item {
+    border: 1px solid #CBD5E1; border-radius: 7px; padding: 11px 14px; margin-bottom: 10px; background: #F8FAFC;
+  }
+  .faq-q { font-weight: 700; color: var(--dark); margin-bottom: 4px; font-size: 14px; }
+  .faq-a { font-size: 13.5px; color: var(--text); }
+
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; }
+    .side-nav { position: static; max-height: none; }
+    .grid-2, .mock-cols { grid-template-columns: 1fr; }
+  }
+  @media print {
+    .top-nav, .side-nav, .sim-controls { display: none !important; }
+    .wrapper { margin: 0; max-width: 100%; }
+    .layout { grid-template-columns: 1fr; }
+    .content { border: none; box-shadow: none; padding: 0; }
+  }
+</style>
+</head>
+<body data-lang="vi" data-role="all">
+
+<header class="top-nav">
+  <div class="brand">
+    <span class="brand-badge">USB SOFT</span>
+    <span>Hướng dẫn sử dụng USB Software Manager v7.0.2</span>
+  </div>
+  <div class="nav-controls">
+    <div class="pill-group" id="roleFilter">
+      <button class="pill-btn role-btn active" data-role="all" onclick="setRole('all')">Tất cả</button>
+      <button class="pill-btn role-btn" data-role="tech" onclick="setRole('tech')">Kỹ thuật</button>
+      <button class="pill-btn role-btn" data-role="office" onclick="setRole('office')">Quản lý KTCT</button>
+      <button class="pill-btn role-btn" data-role="admin" onclick="setRole('admin')">Admin</button>
+    </div>
+    <div class="pill-group" id="langSwitch">
+      <button class="pill-btn lang-btn active" data-lang="vi" onclick="setLang('vi')">Tiếng Việt</button>
+      <button class="pill-btn lang-btn" data-lang="zh" onclick="setLang('zh')">中文</button>
+      <button class="pill-btn lang-btn" data-lang="en" onclick="setLang('en')">English</button>
+      <button class="pill-btn lang-btn" data-lang="ja" onclick="setLang('ja')">日本語</button>
+    </div>
+    <button class="btn-print" onclick="window.print()">In / Lưu PDF</button>
+  </div>
+</header>
+
+<div class="wrapper">
+  <div class="layout">
+    <nav class="side-nav" id="sideNav">
+      <input type="text" class="toc-filter" id="tocSearch" placeholder="Tìm nhanh mục hướng dẫn..." oninput="filterToc()">
+      <ul id="tocList">
+        <li><a href="#sim-section">Mô phỏng từng bước (giống video)</a></li>
+        <li><a href="#vi-philosophy">1. Tư tưởng thiết kế</a></li>
+        <li><a href="#vi-sop-tech">2. Quy trình Kỹ thuật</a></li>
+        <li class="sub"><a href="#vi-sop-zip">2.1 Nhập &amp; Giải nén ZIP mới</a></li>
+        <li class="sub"><a href="#vi-sop-copy">2.2 Format, Copy &amp; Kiểm tra USB</a></li>
+        <li class="sub"><a href="#vi-sop-urgent">2.3 Chép lại USB lỗi &amp; Kiểm tra gấp</a></li>
+        <li><a href="#vi-sop-office">3. Quy trình Quản lý KTCT</a></li>
+        <li><a href="#vi-buttons">4. Giải nghĩa từng nút bấm</a></li>
+        <li class="sub"><a href="#vi-btn-header">Thanh đầu cửa sổ</a></li>
+        <li class="sub"><a href="#vi-btn-tech">Màn hình Copy USB</a></li>
+        <li class="sub"><a href="#vi-btn-office">Màn hình Kiểm tra / So sánh</a></li>
+        <li><a href="#vi-faq">5. Câu hỏi thường gặp (FAQ)</a></li>
+        <li><a href="#vi-update">6. Tự cập nhật &amp; cấu trúc kho</a></li>
+      </ul>
+    </nav>
+
+    <main class="content">
+      <!-- ==================== INTERACTIVE SIMULATOR (VISIBLE FOR ALL) ==================== -->
+      <section id="sim-section">
+        <div class="sim-box">
+          <div class="sim-header">
+            <div class="sim-title">Mô phỏng thao tác từng bước (chạy tự động như video hướng dẫn)</div>
+            <div class="sim-scenarios">
+              <button class="sim-tab active" data-sc="0" onclick="selectScenario(0)">1. Kỹ thuật: Nhập ZIP &amp; Copy USB</button>
+              <button class="sim-tab" data-sc="1" onclick="selectScenario(1)">2. Quản lý KTCT: Kiểm tra độc lập</button>
+              <button class="sim-tab" data-sc="2" onclick="selectScenario(2)">3. Xử lý lỗi &amp; Kiểm tra gấp</button>
+            </div>
+          </div>
+
+          <div class="sim-stage" id="simStage">
+            <!-- Animated pointer cursor -->
+            <svg class="sim-cursor" id="simCursor" viewBox="0 0 24 24" style="left:60%;top:60%;">
+              <path d="M3 2l17 9-8 2-3 8L3 2z" fill="#F97316" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+
+            <div class="mock-win-bar">
+              <span><b>VN990002</b> | KTCT Cơ 2 <span id="mockRoleTag">[Kỹ thuật]</span></span>
+              <span style="display:flex;gap:4px;flex-wrap:wrap;">
+                <span class="mock-btn" id="mBtnSync">Đồng bộ nhân sự</span>
+                <span class="mock-btn" id="mBtnHist">Lịch sử kiểm tra</span>
+                <span class="mock-btn" id="mBtnUpd">Kiểm tra cập nhật</span>
+                <span class="mock-btn help" id="mBtnHelp">Hướng dẫn (F1)</span>
+              </span>
+            </div>
+
+            <div class="mock-banner" id="mBanner">
+              Bước 1: Chọn loại máy và danh sách phần mềm -> Bước 2: Cắm USB -> Bước 3: Bấm nút xanh bên dưới
+            </div>
+
+            <div class="mock-steps" id="mSteps">
+              <div class="mock-step" id="mSt1">1. Format FAT32</div>
+              <div class="mock-step" id="mSt2">2. Copy vào USB</div>
+              <div class="mock-step" id="mSt3">3. Kiểm tra lại USB</div>
+              <div class="mock-step" id="mSt4">4. Ngắt USB an toàn</div>
+            </div>
+
+            <div class="mock-cols">
+              <div class="mock-panel" id="mPanelLeft">
+                <h5 id="mLeftTitle">1. Chọn loại máy và danh sách phần mềm</h5>
+                <div class="mock-row" id="mMachine">Loại máy: Polaris</div>
+                <div class="mock-row" id="mTxt">File hướng xuất: C0Z_C10_C0V.txt</div>
+                <div class="mock-row" id="mList" style="min-height:46px;">C0V_81SE.005.402<br>C0V_8100.G01.001<br>ES_SKIP.ON</div>
+                <div style="display:flex;justify-content:space-between;margin-top:6px;">
+                  <span class="mock-btn" id="mBtnClear">Xóa danh sách</span>
+                  <span class="mock-btn zip" id="mBtnZip">Nhập &amp; Giải nén ZIP mới</span>
+                </div>
+              </div>
+
+              <div class="mock-panel" id="mPanelRight">
+                <h5 id="mRightTitle">2. Danh sách USB đang cắm qua Hub</h5>
+                <div class="mock-usb"><span>[x] E:\ (USB 16GB)</span><b id="mUsb1">Sẵn sàng</b></div>
+                <div class="mock-usb"><span>[x] F:\ (USB 16GB)</span><b id="mUsb2">Sẵn sàng</b></div>
+                <div class="mock-usb"><span>[x] G:\ (USB 16GB)</span><b id="mUsb3">Sẵn sàng</b></div>
+                <div style="margin-top:8px;font-size:11px;color:#334155;" id="mOpts">
+                  [x] Tự ngắt kết nối USB an toàn khi đạt OK<br>
+                  [x] Đối chiếu mã băm SHA-256 từng file
+                </div>
+              </div>
+            </div>
+
+            <div class="mock-actions">
+              <span class="mock-btn primary" id="mBtnRun" style="flex:3;text-align:center;padding:8px;">FORMAT, COPY &amp; KIỂM TRA USB</span>
+              <span class="mock-btn" id="mBtnRetry" style="flex:1;text-align:center;padding:8px;">Chép lại riêng USB lỗi</span>
+              <span class="mock-btn urgent" id="mBtnUrgent" style="flex:2;text-align:center;padding:8px;">Kiểm tra gấp (Thay Văn phòng)</span>
+            </div>
+          </div>
+
+          <div class="sim-caption">
+            <div class="sim-step-num" id="simStepNum">1</div>
+            <div>
+              <div class="sim-caption-title" id="simCapTitle"></div>
+              <div class="sim-caption-body" id="simCapBody"></div>
+            </div>
+          </div>
+
+          <div class="sim-controls">
+            <div class="sim-btn-group">
+              <button class="sim-ctrl-btn" onclick="prevStep()">&laquo; Bước trước</button>
+              <button class="sim-ctrl-btn play" id="btnPlayPause" onclick="togglePlay()">&#9654; Phát tự động</button>
+              <button class="sim-ctrl-btn" onclick="nextStep()">Bước tiếp &raquo;</button>
+            </div>
+            <div class="sim-dots" id="simDots"></div>
+            <div style="font-size:12px;color:#94A3B8;" id="simCounter">1 / 5</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIETNAMESE ==================== -->
+      <section class="lang-section active" id="lang-vi" data-lang="vi">
+        <h1>Sổ tay hướng dẫn sử dụng USB Software Manager v7.0.2</h1>
+        <p>Tài liệu này giải thích rõ <strong>tư tưởng thiết kế</strong>, <strong>cách làm từng bước</strong> và <strong>ý nghĩa từng nút bấm</strong> của phần mềm hợp nhất giữa công cụ <code>CopySoftUSB v6.5</code> (Kỹ thuật) và <code>CompareSoft v1.5</code> (Quản lý KTCT). Bạn có thể mở lại tài liệu này bất cứ lúc nào ngay trong phần mềm bằng nút <strong>Hướng dẫn (F1)</strong> hoặc phím <strong>F1</strong>.</p>
+
+        <h2 id="vi-philosophy">1. Tư tưởng thiết kế: Vì sao bản v7.0 làm khác bản cũ?</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h4>Hợp thể nhưng tách đúng vai trò</h4>
+            <p>Hai phần mềm cũ vốn sinh ra để kiểm tra chéo cho nhau. Bản mới tự đối chiếu tài khoản Windows với danh sách nhân sự chung (<code>DS KDTVN</code>):</p>
+            <ul>
+              <li><strong>Nhóm Kỹ thuật</strong>: mở thẳng màn hình <em>Copy soft vào USB</em>.</li>
+              <li><strong>Nhóm Quản lý KTCT (Văn phòng)</strong>: mở thẳng màn hình <em>Kiểm tra / So sánh USB</em> (chỉ đọc USB, khóa cứng nút Format và ghi đè để không bấm nhầm).</li>
+              <li><strong>Admin</strong>: có thêm 2 nút chuyển qua lại để kiểm tra cả 2 màn hình.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h4>Chặn bỏ quên bước bằng 1 nút duy nhất</h4>
+            <p>Ở bản cũ phải tự nhớ bấm Format, rồi bấm Copy, rồi mở từng USB xem lại, rồi bấm Eject an toàn. Bản mới nối liền cả 4 bước vào <strong>1 nút xanh lớn</strong>:</p>
+            <ol>
+              <li>Format FAT32 (tự khóa cứng ổ hệ thống <code>C:\</code>, <code>D:\</code>).</li>
+              <li>Copy có ép ghi thẳng xuống chip nhớ (<code>fsync</code>).</li>
+              <li>Tự đọc ngược từng USB đối chiếu file và mã băm SHA-256.</li>
+              <li>Chỉ khi đạt <strong>OK</strong> mới tự ngắt USB an toàn và đổi băng thông báo sang màu <strong>xanh lá</strong>.</li>
+            </ol>
+          </div>
+          <div class="card">
+            <h4>Giữ nguyên file .zip gốc trong ZIP_GOC\</h4>
+            <p>Khi xả nén bản mới, file <code>.zip</code> gốc được cất riêng vào thư mục con <code>ZIP_GOC\</code> (thay vì ném chung vào <code>OLD\</code> dễ nhầm với phần mềm đời cũ). Nhờ vậy nhóm Quản lý KTCT luôn đối chiếu trực tiếp với file gốc từ Box, không phụ thuộc thư mục đã giải nén.</p>
+          </div>
+          <div class="card">
+            <h4>Tách riêng phần tải Box và tự cập nhật nhẹ</h4>
+            <p>Chức năng tự tải Box dùng Selenium được tách riêng sang gói chạy trên máy chủ <code>PC0680</code> để không dồn tài khoản OTP cho 1 người. Trên máy cá nhân, phần mềm gọn nhẹ và tự cập nhật qua mạng nội bộ bằng gói vá vi phân (<code>.mpdelta</code>).</p>
+          </div>
+        </div>
+
+        <h2 id="vi-sop-tech" data-roles="tech admin">2. Quy trình thao tác dành cho nhóm Kỹ thuật <span class="role-badge rb-tech">Kỹ thuật</span></h2>
+
+        <h3 id="vi-sop-zip">2.1 Khi tải file .zip thủ công từ Box về máy (Nhập &amp; Giải nén ZIP mới)</h3>
+        <div class="callout">
+          <strong>Lưu ý tiện lợi:</strong> Nếu bạn đã chép sẵn file <code>.zip</code> vào thư mục loại máy trong <code>(WARNING) SOFT</code> thì <strong>không cần giải nén trước</strong>, cứ bấm thẳng nút Copy USB là phần mềm tự tìm và giải nén tạm từ file <code>.zip</code>. Nút <strong>Nhập &amp; Giải nén ZIP mới</strong> dùng khi bạn muốn cất gọn file từ <code>Downloads</code> vào đúng thư mục loại máy trên kho.
+        </div>
+        <ol>
+          <li>Tải các file <code>.zip</code> phần mềm từ Box về thư mục <code>Downloads</code> trên máy.</li>
+          <li>Trên màn hình chính, bấm nút xanh dương nhạt <strong>Nhập &amp; Giải nén ZIP mới</strong> (góc dưới bên phải khung số 1).</li>
+          <li>Chọn chế độ mặc định: <strong>Nhập .zip vừa tải (từ Downloads) -&gt; Tự phân loại vào kho (WARNING) SOFT &amp; xả nén</strong>.</li>
+          <li>Bấm <strong>Chọn lẻ file .zip...</strong> để chọn đúng các file vừa tải (hoặc <strong>Chọn cả thư mục...</strong> để quét hết thư mục).</li>
+          <li>Ô <strong>Loại máy đích</strong> mặc định để <em>Tự nhận diện loại máy theo mã 4 ký tự</em> (ví dụ <code>0C0V</code> tự về <code>Polaris</code>, <code>0C4N</code> tự về <code>Virgo2</code>). Nếu có file đặt tên lạ không nhận diện được, phần mềm sẽ báo tên file để bạn chọn thủ công loại máy đích.</li>
+          <li>Để tích sẵn ô <strong>Điền luôn danh sách phần mềm vừa giải nén vào màn hình Copy USB</strong>, rồi bấm <strong>Kiểm tra, phân loại &amp; Giải nén vào kho</strong>.</li>
+        </ol>
+        <p>Phần mềm tự kiểm tra lỗi CRC, chuyển bản cũ cùng họ trong <code>ZIP_GOC\</code> sang <code>OLD\</code>, giữ bản <code>.zip</code> gốc ở <code>ZIP_GOC\</code>, xả nén vào <code>DA_GIAI_NEN\</code> và điền sẵn danh sách vào ô số 1.</p>
+
+        <h3 id="vi-sop-copy">2.2 Format, Copy, Kiểm tra SHA-256 &amp; Ngắt USB an toàn</h3>
+        <ol>
+          <li>Chọn <strong>Loại máy / thư mục kho</strong> (ví dụ <code>Polaris</code>, <code>Virgo2</code>). Nếu muốn dùng nguồn riêng trên máy, chọn ở ô <strong>Hoặc chọn thư mục nguồn khác</strong>.</li>
+          <li>Chọn file hướng xuất trong ô <strong>Chọn file hướng xuất (.txt)</strong> (phần mềm tự quét các file <code>.txt</code> trong thư mục máy) hoặc bấm <strong>Nạp file .txt</strong>. Bạn cũng có thể gõ/dán trực tiếp danh sách mã phần mềm vào ô chữ lớn (cách nhau bằng dấu phẩy hoặc xuống dòng).</li>
+          <li>Cắm toàn bộ USB cần ghi vào Hub. Bảng bên phải <strong>tự động cập nhật</strong> ngay khi bạn cắm hoặc rút USB.</li>
+          <li>Để tích mặc định cả 2 ô: <strong>Tự ngắt kết nối USB an toàn khi kiểm tra đạt OK</strong> và <strong>Đối chiếu mã băm SHA-256 từng file</strong>.</li>
+          <li>Bấm nút xanh lớn <strong>FORMAT, COPY &amp; KIỂM TRA USB</strong> và tuyệt đối <strong>chưa rút USB khi băng thông báo đang màu đỏ</strong>.</li>
+          <li>Khi thanh tiến trình lên 100% và băng thông báo chuyển sang màu <strong>xanh lá (ĐÃ NGẮT KẾT NỐI AN TOÀN: ĐƯỢC PHÉP RÚT USB)</strong>, đồng thời hiện bảng báo <strong>OK</strong>, lúc đó mới rút dàn USB bàn giao cho nhóm Quản lý KTCT.</li>
+        </ol>
+
+        <h3 id="vi-sop-urgent">2.3 Xử lý USB bị lỗi (NG) và chế độ Kiểm tra gấp ngoài giờ</h3>
+        <ul>
+          <li><strong>Chép lại riêng USB lỗi:</strong> Nếu trong Hub 10 cái có 1 cái bị chậm hoặc lỏng làm báo <strong>NG</strong>, những cái đạt OK đã được ngắt an toàn. Bạn chỉ cần rút các cái OK ra, cắm lại (hoặc thay) USB lỗi rồi bấm nút <strong>Chép lại riêng USB lỗi</strong>, không cần chạy lại cả 10 cái.</li>
+          <li><strong>Kiểm tra gấp (Tự kiểm tra thay Văn phòng):</strong> Chỉ dùng khi cần phát gấp xuống chuyền hoặc ngoài giờ hành chính. Bấm nút màu cam, chọn lý do và tích xác nhận trách nhiệm. Phần mềm sẽ đối chiếu dàn USB trực tiếp với file <code>.zip</code> gốc trong <code>(WARNING) SOFT</code>, tự ghi vào lịch sử kiểm tra và tự gửi email Outlook báo nhóm Quản lý KTCT.</li>
+        </ul>
+
+        <h2 id="vi-sop-office" data-roles="office admin">3. Quy trình thao tác dành cho nhóm Quản lý KTCT <span class="role-badge rb-office">Quản lý KTCT</span></h2>
+        <div class="callout callout-ok">
+          Tài khoản nhóm Quản lý KTCT (<code>1412000039</code>) được mở thẳng vào chế độ <strong>chỉ đọc USB</strong>. Toàn bộ nút Format và ghi đè đều bị khóa để đảm bảo tính độc lập khi kiểm tra chéo.
+        </div>
+        <ol>
+          <li>Cắm dàn USB cần kiểm tra nhận từ Kỹ thuật vào Hub.</li>
+          <li>Ở tab đầu tiên <strong>Kiểm tra USB từ file .zip gốc</strong>, chọn đúng <strong>Loại máy</strong> và <strong>File hướng xuất (.txt)</strong> giống trên phiếu giao việc.</li>
+          <li>Bấm <strong>BẮT ĐẦU KIỂM TRA &amp; NGẮT USB AN TOÀN</strong>. Phần mềm tự giải nén tạm từ file <code>.zip</code> gốc trong <code>ZIP_GOC\</code> (không ghi gì vào USB), đối chiếu số file, dung lượng và mã băm SHA-256 từng file trên từng USB.</li>
+          <li>Xem hộp thoại kết quả:
+            <ul>
+              <li><strong>ĐẠT (OK)</strong>: toàn bộ file khớp 100%, USB đã được ngắt kết nối an toàn để rút giao xuống chuyền.</li>
+              <li><strong>KHÔNG ĐẠT (NG)</strong>: liệt kê rõ file thiếu, file thừa hoặc file sai dung lượng/mã băm trên từng ổ đĩa. Chụp lại hoặc trả đúng ổ USB NG cho Kỹ thuật xử lý lại.</li>
+            </ul>
+          </li>
+          <li>Hai tab phụ dùng khi cần: <strong>So sánh 2 thư mục &amp; Tạo thư mục đối chứng</strong> (đối chiếu 2 thư mục bất kỳ trên máy tính) và <strong>Tìm kiếm file nhanh</strong> (tìm file theo mẫu như <code>*.zip</code>, <code>SC4N*</code>).</li>
+        </ol>
+
+        <h2 id="vi-buttons">4. Bản đồ giải nghĩa chi tiết từng nút bấm và đèn báo</h2>
+
+        <h3 id="vi-btn-header">4.1 Thanh đầu cửa sổ (dùng chung)</h3>
+        <table>
+          <thead><tr><th style="width:26%;">Nút / Mục</th><th style="width:14%;">Vai trò</th><th style="width:60%;">Ý nghĩa, tư tưởng thiết kế và khi nào bấm</th></tr></thead>
+          <tbody>
+            <tr><td><span class="num-dot">1</span><strong>Copy soft vào USB / Kiểm tra USB</strong></td><td><span class="role-badge rb-admin">Admin</span></td><td>Chỉ hiện cho tài khoản Admin để kiểm tra hoặc chuyển đổi giữa 2 giao diện Kỹ thuật và Quản lý KTCT.</td></tr>
+            <tr><td><span class="num-dot">2</span><strong>Đồng bộ nhân sự</strong></td><td><span class="role-badge rb-all">Tất cả</span></td><td>Tải lại danh sách <code>DS KDTVN</code> mới nhất từ file Excel chung trên NAS khi có người mới vào, đổi phòng hoặc nghỉ việc.</td></tr>
+            <tr><td><span class="num-dot">3</span><strong>Lịch sử kiểm tra</strong></td><td><span class="role-badge rb-all">Tất cả</span></td><td>Mở bảng nhật ký toàn bộ các lần Copy, kiểm tra chéo và kiểm tra gấp (mã NV, tên, loại máy, ổ USB, kết quả OK/NG, lý do). Có nút <strong>Xuất ra Excel (.xlsx)</strong>.</td></tr>
+            <tr><td><span class="num-dot">4</span><strong>Kiểm tra cập nhật</strong></td><td><span class="role-badge rb-all">Tất cả</span></td><td>Quét thư mục phát hành trên NAS để xem có bản mới không. Khi có bản mới nút đổi sang màu xanh lá; bấm vào để tải bản vá nhỏ (<code>.mpdelta</code>), kiểm tra SHA-256 và khởi động lại.</td></tr>
+            <tr><td><span class="num-dot warn">5</span><strong>Hướng dẫn (F1)</strong></td><td><span class="role-badge rb-all">Tất cả</span></td><td>Mở lại chính tài liệu này (tự chọn đúng ngôn ngữ và vai trò đang dùng). Phím tắt: <strong>F1</strong>.</td></tr>
+            <tr><td><span class="num-dot">6</span><strong>Ngôn ngữ</strong></td><td><span class="role-badge rb-all">Tất cả</span></td><td>Đổi nhanh giao diện giữa Tiếng Việt, 中文, English và 日本語.</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="vi-btn-tech" data-roles="tech admin">4.2 Màn hình Kỹ thuật (Copy soft vào USB)</h3>
+        <table>
+          <thead><tr><th style="width:28%;">Thành phần</th><th style="width:72%;">Ý nghĩa và lưu ý khi thao tác</th></tr></thead>
+          <tbody>
+            <tr><td><span class="num-dot">7</span><strong>Băng thông báo an toàn trên cùng</strong></td><td>
+              <strong>Xanh dương nhạt</strong>: sẵn sàng thao tác.<br>
+              <strong>Đỏ</strong>: đang ghi hoặc ngắt kết nối, <strong>tuyệt đối chưa rút USB</strong>.<br>
+              <strong>Xanh lá</strong>: đã ngắt kết nối an toàn, được phép rút USB.<br>
+              <strong>Đỏ viền trắng</strong>: có USB báo NG hoặc chưa ngắt xong, cần xem chi tiết trước khi rút.
+            </td></tr>
+            <tr><td><span class="num-dot">8</span><strong>Thanh 4 bước ngang</strong></td><td>Hiển thị trực tiếp bước đang chạy trong dây chuyền: <code>1. Format FAT32</code> -&gt; <code>2. Copy vào USB</code> -&gt; <code>3. Kiểm tra lại USB</code> -&gt; <code>4. Ngắt USB an toàn</code> (xanh dương là đang chạy, xanh lá là đã xong).</td></tr>
+            <tr><td><span class="num-dot">9</span><strong>Loại máy / thư mục kho</strong></td><td>Danh sách máy quét từ thư mục <code>(WARNING) SOFT</code>. Các dòng máy bạn phụ trách (theo danh sách nhân sự) sẽ tự được xếp lên đầu để chọn nhanh.</td></tr>
+            <tr><td><span class="num-dot">10</span><strong>Hoặc chọn thư mục nguồn khác</strong></td><td>Dùng khi bạn muốn chép tạm từ 1 thư mục thử nghiệm trên máy cá nhân thay vì kho <code>(WARNING) SOFT</code>. Nếu để trống, chương trình lấy từ ô Loại máy ở trên.</td></tr>
+            <tr><td><span class="num-dot">11</span><strong>Chọn file hướng xuất (.txt) / Nạp file .txt</strong></td><td>Đọc nhanh danh sách mã phần mềm theo đúng hướng xuất hàng (hỗ trợ cả file UTF-8 và tiếng Nhật Shift-JIS/CP932), đổ vào ô chữ lớn bên dưới để bạn kiểm tra lại trước khi bấm chạy.</td></tr>
+            <tr><td><span class="num-dot">12</span><strong>Xóa danh sách</strong></td><td>Xóa trắng ô danh sách phần mềm để nạp mã mới.</td></tr>
+            <tr><td><span class="num-dot">13</span><strong>Nhập &amp; Giải nén ZIP mới</strong></td><td>Nút viền xanh nổi bật. Dùng khi bạn tự tải file <code>.zip</code> từ Box về <code>Downloads</code> muốn phân loại vào đúng loại máy (giữ bản <code>.zip</code> gốc ở <code>ZIP_GOC\</code>, cất bản cũ vào <code>OLD\</code>, xả nén vào <code>DA_GIAI_NEN\</code>) hoặc xả nén trực tiếp trong 1 thư mục.</td></tr>
+            <tr><td><span class="num-dot">14</span><strong>Bảng danh sách USB &amp; Quét lại USB</strong></td><td>Hiển thị ổ đĩa, nhãn, dung lượng, mã serial và kết quả của từng USB cắm qua Hub. Tự cập nhật khi cắm/rút; chỉ các USB được tích ô vuông mới tham gia ghi.</td></tr>
+            <tr><td><span class="num-dot">15</span><strong>Tự ngắt USB / Đối chiếu SHA-256</strong></td><td>Nên luôn tích cả 2 ô. Tích SHA-256 giúp phát hiện cả trường hợp USB lỗi chip nhớ làm hỏng dữ liệu bên trong dù dung lượng vẫn giống nhau.</td></tr>
+            <tr><td><span class="num-dot">16</span><strong>3 nút hành động dưới đáy</strong></td><td>
+              <strong>FORMAT, COPY &amp; KIỂM TRA USB</strong>: nút chính chạy liền 4 bước cho toàn bộ USB đã chọn.<br>
+              <strong>Chép lại riêng USB lỗi</strong>: chỉ sáng lên khi lượt trước có USB NG, giúp chạy lại riêng ổ lỗi.<br>
+              <strong>Kiểm tra gấp (Thay Văn phòng)</strong>: đối chiếu trực tiếp với <code>.zip</code> gốc, ghi lịch sử và gửi email Outlook cho nhóm Quản lý KTCT khi cần phát gấp.
+            </td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="vi-btn-office" data-roles="office admin">4.3 Màn hình Quản lý KTCT (Kiểm tra / So sánh USB)</h3>
+        <table>
+          <thead><tr><th style="width:28%;">Tab / Nút</th><th style="width:72%;">Ý nghĩa và lưu ý khi thao tác</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Tab 1: Kiểm tra USB từ file .zip gốc</strong></td><td>Chọn loại máy, file <code>.txt</code> hướng xuất và dàn USB trên Hub rồi bấm <strong>BẮT ĐẦU KIỂM TRA &amp; NGẮT USB AN TOÀN</strong>. Chế độ chỉ đọc, tự giải nén tạm từ file <code>.zip</code> gốc nên đảm bảo khách quan tuyệt đối.</td></tr>
+            <tr><td><strong>Tab 2: So sánh 2 thư mục &amp; Tạo thư mục đối chứng</strong></td><td>Khung trên (<em>Copy &amp; Giải nén phẳng</em>) tạo một thư mục đối chứng đã xả nén phẳng trên máy tính từ kho <code>.zip</code>. Khung dưới (<em>So sánh</em>) đối chiếu 2 thư mục bất kỳ (ví dụ USB với thư mục đối chứng).</td></tr>
+            <tr><td><strong>Tab 3: Tìm kiếm file nhanh</strong></td><td>Tìm nhanh file phần mềm theo tên hoặc ký tự đại diện (<code>setup*</code>, <code>*.zip</code>), có nút mở thư mục chứa file và copy đường dẫn.</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="vi-faq">5. Câu hỏi thường gặp (FAQ)</h2>
+        <div class="faq-item">
+          <div class="faq-q">1. Trong danh sách .txt ghi mã thiếu chữ S đầu (ví dụ C0V_8100...) nhưng trên kho có chữ S (SC0V_8100...) có tìm được không?</div>
+          <div class="faq-a">Có. Phần mềm giữ nguyên quy ước khớp mã có hoặc không có chữ <code>S</code> ở đầu và hỗ trợ dấu sao (<code>*</code>) để tìm không bị sót.</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">2. Mã ES_SKIP.ON xử lý như thế nào?</div>
+          <div class="faq-a">Khi thấy <code>SKIP</code>, <code>ES_SKIP</code> hoặc <code>ES_SKIP.ON</code>, phần mềm tự tìm file <code>ES_SKIP.ON</code> trong thư mục loại máy để chép và đối chiếu xuống USB.</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">3. Tải file .zip tên lạ không bắt đầu bằng mã máy 4 ký tự thì sao?</div>
+          <div class="faq-a">Trong hộp thoại <strong>Nhập &amp; Giải nén ZIP mới</strong>, phần mềm sẽ báo rõ file nào chưa nhận diện được. Bạn chỉ cần chọn thủ công loại máy ở ô <strong>Loại máy đích</strong> rồi bấm chạy lại.</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">4. Sao một số USB báo kiểm tra OK nhưng lại báo chưa ngắt kết nối an toàn?</div>
+          <div class="faq-a">Thường do Windows Explorer, file xem trước hoặc phần mềm khác đang mở thư mục bên trong ổ USB đó. Hãy đóng mọi cửa sổ đang mở ổ USB rồi tháo bằng biểu tượng Safely Remove dưới khay hệ thống trước khi rút.</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">5. Mở lên báo "chưa được cấp quyền truy cập (WARNING) SOFT" thì xử lý thế nào?</div>
+          <div class="faq-a">Thư mục <code>(WARNING) SOFT</code> được phân quyền theo tài khoản Windows của từng người. Hãy kiểm tra bạn đang đăng nhập đúng tài khoản đã cấp quyền hoặc liên hệ quản trị IT/PE để mở quyền đọc (hoặc ghi cho Kỹ thuật).</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q">6. Tài khoản Windows không có trong danh sách nhân sự sẽ vào chế độ nào?</div>
+          <div class="faq-a">Để an toàn, phần mềm tự mở chế độ <strong>chỉ đọc (Kiểm tra USB)</strong> kèm băng cảnh báo màu vàng. Hãy bấm <strong>Đồng bộ nhân sự</strong> sau khi tên bạn đã được thêm vào file <code>Danhsachthanhvien.xlsx</code>.</div>
+        </div>
+
+        <h2 id="vi-update">6. Tự cập nhật qua mạng nội bộ &amp; cấu trúc kho file</h2>
+        <ul>
+          <li>Mỗi khi mở phần mềm (và định kỳ mỗi 30 phút), ứng dụng tự kiểm tra bản mới trên thư mục NAS nội bộ. Khi có bản mới, nút <strong>Kiểm tra cập nhật</strong> ở thanh trên sẽ đổi sang màu xanh lá.</li>
+          <li>Phần mềm chỉ tải về <strong>gói vá nhỏ (<code>.mpdelta</code>)</strong> chứa các file thực sự thay đổi, đối chiếu mã băm SHA-256, chạy thử kiểm tra nội bộ rồi mới khởi động lại sang bản mới. Nếu đang Format, Copy hoặc Kiểm tra USB thì phần mềm sẽ <strong>chặn khởi động lại</strong> để bảo vệ USB.</li>
+          <li>Cấu trúc chuẩn mỗi thư mục loại máy trong <code>\\server\share\(WARNING) SOFT\&lt;Loại máy&gt;\</code>:
+            <code>ZIP_GOC\</code> (lưu file <code>.zip</code> mới nhất để đối chiếu độc lập),
+            <code>DA_GIAI_NEN\</code> (lưu bản đã xả nén),
+            <code>OLD\</code> (tự cất bản cũ cùng họ khi nhập bản mới).</li>
+        </ul>
+      </section>
+
+      <!-- ==================== CHINESE ==================== -->
+      <section class="lang-section" id="lang-zh" data-lang="zh">
+        <h1>USB 软件复制与核对工具 使用说明书 (v7.0.2)</h1>
+        <p>本工具整合了原有的 <code>CopySoftUSB v6.5</code>（工程技术）与 <code>CompareSoft v1.5</code>（管理组核对）。随时可点击右上角 <strong>使用说明 (F1)</strong> 或按 <strong>F1</strong> 打开。</p>
+        <h2>1. 角色自动分流</h2>
+        <ul>
+          <li><strong>工程技术人员</strong>：自动进入“复制软件到 USB”，一键完成：<code>1. FAT32 格式化</code> → <code>2. 强制写入复制</code> → <code>3. 回读与 SHA-256 校验</code> → <code>4. 安全弹出</code>。</li>
+          <li><strong>管理组 (1412000039)</strong>：自动进入“独立核对 / 对比 USB”，锁定全部格式化与写入按钮，直接读取 <code>ZIP_GOC\</code> 原始压缩包进行只读校验。</li>
+          <li><strong>Admin</strong>：可切换两种视图并同步人员名单。</li>
+        </ul>
+        <h2>2. 手动下载的 .zip 导入与解压</h2>
+        <ol>
+          <li>点击主界面左下方的蓝色边框按钮 <strong>导入并解压新 ZIP</strong>。</li>
+          <li>选择单个/多个 <code>.zip</code> 文件或整个 <code>Downloads</code> 文件夹。</li>
+          <li>程序自动校验 CRC，按 4 位机型代码归入对应机型文件夹（旧版本自动移入 <code>OLD\</code>，原始压缩包保存在 <code>ZIP_GOC\</code>，解压文件保存在 <code>DA_GIAI_NEN\</code>），并可自动填入复制清单。</li>
+          <li>若直接把 <code>.zip</code> 放入机型目录，也可直接点击复制，程序会自动临时解压并写入 USB。</li>
+        </ol>
+        <h2>3. 失败重传、紧急自检与自动更新</h2>
+        <ul>
+          <li><strong>仅重传失败的 USB</strong>：只重跑上次 NG 的 U 盘，无需重做已 OK 的 U 盘。</li>
+          <li><strong>紧急自检</strong>：仅限急单或非办公时间使用，填写原因后直接用原始 <code>.zip</code> 核对，记录历史并自动发送 Outlook 邮件通知管理组。</li>
+          <li><strong>增量自动更新</strong>：点击右上角 <strong>检查更新</strong>，仅下载变更文件（<code>.mpdelta</code>）并校验 SHA-256；USB 正在处理时会阻止重启以防损坏。</li>
+        </ul>
+      </section>
+
+      <!-- ==================== ENGLISH ==================== -->
+      <section class="lang-section" id="lang-en" data-lang="en">
+        <h1>USB Software Manager v7.0.2 User Guide</h1>
+        <p>This app unifies <code>CopySoftUSB v6.5</code> (Engineering) and <code>CompareSoft v1.5</code> (Office Management). Press <strong>F1</strong> or click <strong>User Guide (F1)</strong> at any time to reopen this guide.</p>
+        <h2>1. Automatic Role Routing</h2>
+        <ul>
+          <li><strong>Engineering (TECH)</strong>: opens the 4-step copy screen: <code>1. Format FAT32</code> (system drives <code>C:\</code>, <code>D:\</code> are blocked) → <code>2. Copy with fsync</code> → <code>3. Read-back SHA-256 Verify</code> → <code>4. Safe Eject</code>. Wait until the top banner turns <strong>green</strong> before unplugging.</li>
+          <li><strong>Office Management (1412000039)</strong>: opens strictly read-only USB verification directly against original <code>.zip</code> archives inside <code>ZIP_GOC\</code>.</li>
+          <li><strong>Admin</strong>: can switch between both views and manage roster sync.</li>
+        </ul>
+        <h2>2. Importing Manually Downloaded .zip Files</h2>
+        <ol>
+          <li>Click <strong>Import &amp; Extract New ZIPs</strong> on the bottom-right of panel 1.</li>
+          <li>Select specific <code>.zip</code> files or scan your <code>Downloads</code> folder.</li>
+          <li>The tool validates ZIP CRC, classifies the machine folder from the 4-char code (or manual override), archives superseded files into <code>OLD\</code>, keeps originals in <code>ZIP_GOC\</code>, extracts into <code>DA_GIAI_NEN\</code>, and auto-fills the software list.</li>
+          <li>If <code>.zip</code> files are already inside the machine folder, you can skip extraction and press <strong>FORMAT, COPY &amp; VERIFY USB</strong> directly.</li>
+        </ol>
+        <h2>3. Retry Failed, Urgent Self-Check &amp; Delta Updates</h2>
+        <ul>
+          <li><strong>Retry Failed Drives Only</strong>: re-runs only drives marked NG in the previous run.</li>
+          <li><strong>Urgent Self-Check</strong>: for urgent releases or after hours only. Verifies USB against original <code>.zip</code>, logs history, and emails Office Management via Outlook.</li>
+          <li><strong>Delta Auto-Update</strong>: click <strong>Check Updates</strong> on the top bar to fetch compact <code>.mpdelta</code> patches with SHA-256 verification. Restarts are blocked while any USB task is active.</li>
+        </ul>
+      </section>
+
+      <!-- ==================== JAPANESE ==================== -->
+      <section class="lang-section" id="lang-ja" data-lang="ja">
+        <h1>USB ソフトコピー・照合ツール 使い方ガイド (v7.0.2)</h1>
+        <p>本ツールは <code>CopySoftUSB v6.5</code>（技術担当）と <code>CompareSoft v1.5</code>（管理係）を統合したアプリです。画面右上の <strong>使い方ガイド (F1)</strong> または <strong>F1</strong> キーでいつでも開けます。</p>
+        <h2>1. アカウント別の自動画面切替</h2>
+        <ul>
+          <li><strong>技術担当 (TECH)</strong>：「USB へソフトコピー」画面を開き、1 ボタンで <code>1. FAT32 フォーマット</code> → <code>2. fsync 書込コピー</code> → <code>3. 再読込・SHA-256 照合</code> → <code>4. 安全な取り出し</code> を実行します。上部バナーが<strong>緑色</strong>になってから USB を抜いてください。</li>
+          <li><strong>管理係 (1412000039)</strong>：「独立 USB 照合」画面（読み取り専用）を開き、フォーマット・書込をロックして <code>ZIP_GOC\</code> の元 <code>.zip</code> と直接照合します。</li>
+          <li><strong>Admin</strong>：両画面の切り替えが可能です。</li>
+        </ul>
+        <h2>2. 手動ダウンロードした .zip の取り込みと解凍</h2>
+        <ol>
+          <li>パネル 1 右下の青枠ボタン <strong>新規 ZIP 取込＆解凍</strong> をクリックします。</li>
+          <li>個別の <code>.zip</code> または <code>Downloads</code> フォルダを選択します。</li>
+          <li>CRC チェック後、4 文字機種コードで自動分類し（旧版は <code>OLD\</code>、元 ZIP は <code>ZIP_GOC\</code>、解凍先は <code>DA_GIAI_NEN\</code>）、ソフト一覧へ自動入力します。</li>
+        </ol>
+        <h2>3. 再コピー・緊急セルフ照合・差分アップデート</h2>
+        <ul>
+          <li><strong>失敗した USB のみ再コピー</strong>：NG の USB のみ再実行します。</li>
+          <li><strong>緊急セルフ照合</strong>：緊急出荷・時間外用。元 <code>.zip</code> と照合し、履歴保存と管理係への Outlook メール通知を自動実行します。</li>
+          <li><strong>差分アップデート</strong>：右上の <strong>更新確認</strong> から SHA-256 検証付き <code>.mpdelta</code> を適用します（USB 処理中は再起動をブロックします）。</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+const SCENARIOS = [
+  {
+    roleTag: "[Kỹ thuật]",
+    bannerMode: "idle",
+    steps: [
+      {
+        title: "Bước 1: Nhập & giải nén file .zip vừa tải từ Box",
+        body: "Nếu tải thủ công file .zip về Downloads, bấm nút 'Nhập & Giải nén ZIP mới' để kiểm tra CRC, tự chia về đúng loại máy (giữ .zip gốc ở ZIP_GOC\\, cất bản cũ vào OLD\\) và điền sẵn danh sách phần mềm.",
+        focus: "mBtnZip", cursor: [38, 72], banner: "Bước 1: Nhập file .zip mới hoặc chọn file .txt hướng xuất",
+        stepStates: ["", "", "", ""], usbs: ["Sẵn sàng", "Sẵn sàng", "Sẵn sàng"]
+      },
+      {
+        title: "Bước 2: Chọn loại máy và nạp danh sách hướng xuất (.txt)",
+        body: "Kiểm tra đúng Loại máy (ví dụ Polaris) và file .txt hướng xuất. Nếu đã có sẵn .zip trong kho thì không cần giải nén trước, phần mềm tự xả nén tạm khi copy.",
+        focus: "mPanelLeft", cursor: [26, 52], banner: "Đã nạp 3 mã phần mềm của Polaris",
+        stepStates: ["", "", "", ""], usbs: ["Sẵn sàng", "Sẵn sàng", "Sẵn sàng"]
+      },
+      {
+        title: "Bước 3: Cắm dàn USB vào Hub và tích chọn",
+        body: "Cắm đồng loạt các USB vào Hub, bảng bên phải tự nhận diện. Đảm bảo giữ nguyên tích 'Tự ngắt kết nối an toàn' và 'Đối chiếu SHA-256'.",
+        focus: "mPanelRight", cursor: [72, 49], banner: "Phát hiện 3 USB trên Hub, sẵn sàng chạy 4 bước",
+        stepStates: ["", "", "", ""], usbs: ["Đã chọn", "Đã chọn", "Đã chọn"]
+      },
+      {
+        title: "Bước 4: Bấm 1 nút duy nhất để chạy liền 4 bước",
+        body: "Bấm 'FORMAT, COPY & KIỂM TRA USB'. Khi băng trên chuyển màu ĐỎ, tuyệt đối không rút USB cho đến khi format, copy, kiểm tra SHA-256 và ngắt USB xong.",
+        focus: "mBtnRun", cursor: [25, 88], banner: "ĐANG XỬ LÝ & NGẮT KẾT NỐI: TUYỆT ĐỐI CHƯA RÚT USB",
+        bannerMode: "busy", stepStates: ["done", "done", "active", ""], usbs: ["Đang kiểm tra...", "Đang kiểm tra...", "Đang kiểm tra..."]
+      },
+      {
+        title: "Bước 5: Băng xanh lá báo OK, rút USB bàn giao",
+        body: "Khi cả 4 bước chuyển xanh lá và băng thông báo báo ĐƯỢC PHÉP RÚT USB, bạn rút toàn bộ USB ra chuyển cho nhóm Quản lý KTCT kiểm tra chéo.",
+        focus: "mBanner", cursor: [50, 22], banner: "ĐÃ NGẮT KẾT NỐI AN TOÀN: ĐƯỢC PHÉP RÚT USB",
+        bannerMode: "safe", stepStates: ["done", "done", "done", "done"], usbs: ["OK (Đã ngắt)", "OK (Đã ngắt)", "OK (Đã ngắt)"]
+      }
+    ]
+  },
+  {
+    roleTag: "[Quản lý KTCT - Chỉ đọc]",
+    bannerMode: "readonly",
+    steps: [
+      {
+        title: "Bước 1: Tài khoản Văn phòng tự mở chế độ chỉ đọc",
+        body: "Nhóm Quản lý KTCT (1412000039) không cần chọn vai trò. Phần mềm tự khóa toàn bộ chức năng Format và ghi đè để giữ tính khách quan.",
+        focus: "mBanner", cursor: [50, 22], banner: "CHẾ ĐỘ KIỂM TRA ĐỘC LẬP: CHỈ ĐỌC USB (ĐÃ KHÓA FORMAT VÀ GHI ĐÈ)",
+        bannerMode: "readonly", stepStates: ["", "", "", ""], usbs: ["Chỉ đọc", "Chỉ đọc", "Chỉ đọc"]
+      },
+      {
+        title: "Bước 2: Chọn đúng loại máy và file .txt như phiếu giao",
+        body: "Phần mềm sẽ tự lấy file .zip gốc trong ZIP_GOC\\ để đối chiếu độc lập, không dùng thư mục giải nén của bên Kỹ thuật.",
+        focus: "mPanelLeft", cursor: [26, 48], banner: "CHẾ ĐỘ KIỂM TRA ĐỘC LẬP: CHỈ ĐỌC USB",
+        bannerMode: "readonly", stepStates: ["", "", "", ""], usbs: ["Chỉ đọc", "Chỉ đọc", "Chỉ đọc"]
+      },
+      {
+        title: "Bước 3: Cắm USB nhận từ Kỹ thuật vào Hub",
+        body: "Toàn bộ USB cắm qua Hub được liệt kê kèm dung lượng và mã serial để dễ đối chiếu khi phát hiện ổ bị NG.",
+        focus: "mPanelRight", cursor: [72, 48], banner: "Đã nhận 3 USB cần kiểm tra độc lập",
+        bannerMode: "readonly", stepStates: ["", "", "", ""], usbs: ["Chờ check", "Chờ check", "Chờ check"]
+      },
+      {
+        title: "Bước 4: Chạy kiểm tra SHA-256 từng file",
+        body: "Bấm nút kiểm tra để đọc toàn bộ file trên từng USB so với bản gốc từ file .zip trong kho (WARNING) SOFT.",
+        focus: "mBtnRun", cursor: [26, 88], banner: "ĐANG ĐỐI CHIẾU SHA-256 VỚI FILE .ZIP GỐC...",
+        bannerMode: "busy", stepStates: ["done", "done", "active", ""], usbs: ["OK", "NG (thiếu 1)", "OK"]
+      },
+      {
+        title: "Bước 5: Xem kết quả OK/NG và lưu lịch sử",
+        body: "Ổ OK tự ngắt an toàn để giao xuống chuyền; ổ NG hiện rõ tên file thiếu hoặc lệch dung lượng để trả lại Kỹ thuật xử lý.",
+        focus: "mBtnHist", cursor: [66, 9], banner: "Hoàn tất kiểm tra: 2 OK, 1 NG (đã lưu lịch sử)",
+        bannerMode: "safe", stepStates: ["done", "done", "done", "done"], usbs: ["OK (Đã ngắt)", "NG (Xem log)", "OK (Đã ngắt)"]
+      }
+    ]
+  },
+  {
+    roleTag: "[Kỹ thuật]",
+    bannerMode: "idle",
+    steps: [
+      {
+        title: "Tình huống 1: Có 1 USB bị NG khi copy qua Hub nhiều cổng",
+        body: "Giả sử Hub có 3 USB nhưng ổ F:\\ bị lỏng hoặc chậm báo NG. Hai ổ E:\\ và G:\\ đạt OK đã được ngắt kết nối an toàn.",
+        focus: "mPanelRight", cursor: [72, 52], banner: "CÓ USB CHƯA ĐẠT (NG): XEM CHI TIẾT BÊN DƯỚI",
+        bannerMode: "busy", stepStates: ["done", "done", "active", ""], usbs: ["OK (Đã ngắt)", "NG (Sai SHA)", "OK (Đã ngắt)"]
+      },
+      {
+        title: "Bước 2: Bấm 'Chép lại riêng USB lỗi'",
+        body: "Rút 2 ổ OK ra, cắm lại hoặc thay ổ F:\\ mới rồi bấm nút này. Chương trình chỉ chạy lại riêng ổ lỗi, tiết kiệm thời gian.",
+        focus: "mBtnRetry", cursor: [56, 88], banner: "Đang chép lại riêng ổ F:\\...",
+        bannerMode: "busy", stepStates: ["done", "active", "", ""], usbs: ["Đã rút", "Đang chép...", "Đã rút"]
+      },
+      {
+        title: "Tình huống 2: Phát gấp ngoài giờ khi chưa có nhóm Văn phòng",
+        body: "Bấm nút màu cam 'Kiểm tra gấp (Thay Văn phòng)', chọn lý do phát gấp và tích xác nhận chịu trách nhiệm.",
+        focus: "mBtnUrgent", cursor: [82, 88], banner: "Đang chạy kiểm tra gấp từ file .zip gốc...",
+        bannerMode: "idle", stepStates: ["done", "done", "active", ""], usbs: ["Đã rút", "OK (Gấp)", "Đã rút"]
+      },
+      {
+        title: "Bước 4: Tự gửi email Outlook và lưu vết lịch sử",
+        body: "Sau khi xong, phần mềm tự gửi email thông báo cho nhóm Quản lý KTCT và lưu toàn bộ chi tiết vào mục 'Lịch sử kiểm tra'.",
+        focus: "mBtnHist", cursor: [66, 9], banner: "ĐÃ NGẮT AN TOÀN & GỬI EMAIL BÁO CÁO QUẢN LÝ KTCT",
+        bannerMode: "safe", stepStates: ["done", "done", "done", "done"], usbs: ["OK", "OK (Đã báo mail)", "OK"]
+      },
+      {
+        title: "Mẹo cuối: Luôn cập nhật nhẹ & nhấn F1 khi cần",
+        body: "Bấm 'Kiểm tra cập nhật' để nhận bản vá nhỏ (.mpdelta) hoặc nhấn F1 bất cứ lúc nào để mở lại sổ tay này.",
+        focus: "mBtnHelp", cursor: [89, 9], banner: "Sẵn sàng cho đợt phát hành phần mềm tiếp theo!",
+        bannerMode: "safe", stepStates: ["done", "done", "done", "done"], usbs: ["OK", "OK", "OK"]
+      }
+    ]
+  }
+];
+
+let curScenario = 0, curStep = 0, timer = null;
+
+function renderDots() {
+  const wrap = document.getElementById("simDots");
+  wrap.innerHTML = "";
+  const total = SCENARIOS[curScenario].steps.length;
+  for (let i = 0; i < total; i++) {
+    const b = document.createElement("button");
+    b.className = "sim-dot" + (i === curStep ? " active" : "");
+    b.onclick = () => { curStep = i; renderSim(); };
+    wrap.appendChild(b);
+  }
+}
+
+function renderSim() {
+  const sc = SCENARIOS[curScenario];
+  const st = sc.steps[curStep];
+  document.querySelectorAll(".sim-tab").forEach((t, i) => t.classList.toggle("active", i === curScenario));
+  document.querySelectorAll(".sim-focus").forEach(el => el.classList.remove("sim-focus"));
+
+  document.getElementById("mockRoleTag").textContent = sc.roleTag;
+  const banner = document.getElementById("mBanner");
+  banner.textContent = st.banner;
+  banner.className = "mock-banner " + (st.bannerMode || sc.bannerMode || "");
+
+  for (let i = 0; i < 4; i++) {
+    const el = document.getElementById("mSt" + (i + 1));
+    el.className = "mock-step " + (st.stepStates[i] || "");
+  }
+  for (let i = 0; i < 3; i++) {
+    document.getElementById("mUsb" + (i + 1)).textContent = st.usbs[i] || "";
+  }
+
+  const focusEl = document.getElementById(st.focus);
+  if (focusEl) focusEl.classList.add("sim-focus");
+
+  const cur = document.getElementById("simCursor");
+  cur.style.left = st.cursor[0] + "%";
+  cur.style.top = st.cursor[1] + "%";
+
+  document.getElementById("simStepNum").textContent = String(curStep + 1);
+  document.getElementById("simCapTitle").textContent = st.title;
+  document.getElementById("simCapBody").textContent = st.body;
+  document.getElementById("simCounter").textContent = `${curStep + 1} / ${sc.steps.length}`;
+  renderDots();
+}
+
+function selectScenario(idx) {
+  curScenario = idx;
+  curStep = 0;
+  renderSim();
+}
+function nextStep() {
+  const total = SCENARIOS[curScenario].steps.length;
+  curStep = (curStep + 1) % total;
+  renderSim();
+}
+function prevStep() {
+  const total = SCENARIOS[curScenario].steps.length;
+  curStep = (curStep - 1 + total) % total;
+  renderSim();
+}
+function togglePlay() {
+  const btn = document.getElementById("btnPlayPause");
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+    btn.innerHTML = "&#9654; Phát tự động";
+  } else {
+    timer = setInterval(nextStep, 3200);
+    btn.innerHTML = "&#9208; Tạm dừng";
+  }
+}
+
+function setLang(lang) {
+  if (!["vi", "zh", "en", "ja"].includes(lang)) lang = "vi";
+  document.body.dataset.lang = lang;
+  document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
+  document.querySelectorAll(".lang-section").forEach(s => s.classList.toggle("active", s.dataset.lang === lang));
+}
+
+function setRole(role) {
+  if (!["all", "tech", "office", "admin"].includes(role)) role = "all";
+  document.body.dataset.role = role;
+  document.querySelectorAll(".role-btn").forEach(b => b.classList.toggle("active", b.dataset.role === role));
+  document.querySelectorAll("[data-roles]").forEach(el => {
+    const allowed = el.dataset.roles.split(/\s+/);
+    const show = role === "all" || role === "admin" || allowed.includes(role);
+    el.classList.toggle("role-hidden", !show);
+  });
+}
+
+function filterToc() {
+  const q = document.getElementById("tocSearch").value.trim().toLowerCase();
+  document.querySelectorAll("#tocList li").forEach(li => {
+    li.style.display = !q || li.textContent.toLowerCase().includes(q) ? "" : "none";
+  });
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const params = new URLSearchParams(window.location.search);
+  const hashLang = (window.location.hash || "").replace("#", "").toLowerCase();
+  const lang = params.get("lang") || (["vi","zh","en","ja"].includes(hashLang) ? hashLang : "vi");
+  const role = params.get("role") || "all";
+  setLang(lang);
+  setRole(role);
+  renderSim();
+  if (role === "office") selectScenario(1);
+});
+</script>
+</body>
+</html>
