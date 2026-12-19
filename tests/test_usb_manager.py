@@ -42,17 +42,34 @@ def test_format_usb_drive_default_blank_label_matches_v65(monkeypatch):
 
     def fake_run(cmd, **kwargs):
         captured["cmd"] = cmd
+        captured["kwargs"] = kwargs
         return subprocess.CompletedProcess(cmd, 0, stdout="OK", stderr="")
 
     usb_manager.format_usb_drive("g:", runner=fake_run)
-    assert captured["cmd"] == ["cmd.exe", "/c", "format G: /FS:FAT32 /Q /Y"]
+    assert captured["cmd"] == ["cmd.exe", "/c", "format G: /FS:FAT32 /Q /X /Y"]
     assert "/V:" not in captured["cmd"][2]
+    assert captured["kwargs"]["errors"] == "replace"
+    assert captured["kwargs"]["timeout"] == 120
 
     def fail_big(cmd, **kwargs):
         raise subprocess.CalledProcessError(1, cmd, output="The volume is too big for FAT32.", stderr="")
 
     with pytest.raises(RuntimeError, match="32 GB"):
         usb_manager.format_usb_drive("g:", runner=fail_big)
+
+    def fail_wp(cmd, **kwargs):
+        raise subprocess.CalledProcessError(4, cmd, output="The media is write protected.", stderr="")
+
+    with pytest.raises(RuntimeError, match="khóa chống ghi"):
+        usb_manager.format_usb_drive("g:", runner=fail_wp)
+
+    def fail_in_use(cmd, **kwargs):
+        raise subprocess.CalledProcessError(
+            4, cmd, output="Cannot lock the drive. The volume is still in use.", stderr=""
+        )
+
+    with pytest.raises(RuntimeError, match="đang được mở"):
+        usb_manager.format_usb_drive("g:", runner=fail_in_use)
 
 
 def test_eject_usb_drive_polls_until_disconnected(monkeypatch):

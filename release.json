@@ -1,10 +1,10 @@
 {
   "name": "USBSoftManager",
-  "version": "7.0.7",
+  "version": "7.0.8",
   "channel": "stable",
   "policy": "HASH_ONLY_LAN",
   "database_schema": 1,
   "min_app_version": "7.0.0",
   "min_launcher_version": "1.0.0",
-  "notes": "Phiên bản 7.0.7: (1) Khóa cứng không cho giải nén nhầm ra ổ USB hoặc xóa nhầm thư mục có sẵn ở Tab 2 màn hình Kiểm tra, đồng thời thêm nút Nạp file .txt cho Tab 2; (2) Giữ lại các phiên bản phần mềm vẫn đang có trong file .txt hướng xuất hoặc có số phiên bản cao hơn khi nhập .zip mới vào kho; (3) Không quét nhầm file .zip dữ liệu con bên trong thư mục đã giải nén (như dòng máy Iris) và đồng bộ cách giải nén trực tiếp; (4) Chạy ngầm tác vụ so sánh thư mục và tìm file để cửa sổ không bị đơ khi đọc qua mạng nội bộ."
+  "notes": "Phiên bản 7.0.8: (1) Nút Chép lại riêng USB lỗi chỉ chạy đúng trên các ổ đang được tích chọn; (2) Chặn đóng nhầm cửa sổ phần mềm khi đang Format hoặc Copy USB; (3) Tương thích bảng mã tiếng Nhật CP932 khi gọi lệnh Format, tự ngắt cửa sổ Explorer đang mở (/X) và báo lỗi tiếng Việt dễ hiểu; (4) Sửa lỗi gửi bù email Outlook chạy ngầm khi mở lại phần mềm; (5) Bấm Đồng bộ nhân sự cập nhật ngay quyền sử dụng và kiểm tra trước dung lượng USB trước khi Format."
 }

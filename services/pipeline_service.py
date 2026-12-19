@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import tempfile
 from dataclasses import dataclass, field
@@ -9,7 +10,12 @@ from typing import Callable, Dict, List, Optional
 
 from services.file_manager import StageResult, copy_directory_to_usb, resolve_and_stage_packages
 from services.folder_compare import CompareReport, verify_usbs_against_reference
-from services.usb_manager import eject_usb_drive, format_usb_drive, validate_removable_drive
+from services.usb_manager import (
+    eject_usb_drive,
+    format_usb_drive,
+    get_drive_total_bytes,
+    validate_removable_drive,
+)
 
 ProgressCB = Optional[Callable[[int, str], None]]
 StepCB = Optional[Callable[[int, str], None]]
@@ -77,6 +83,7 @@ def run_copy_verify_eject_pipeline(
     verify_fn: Callable[..., Dict[str, CompareReport]] = verify_usbs_against_reference,
     eject_fn: Callable[[str], bool] = eject_usb_drive,
     validate_fn: Callable[[str], str] = validate_removable_drive,
+    capacity_fn: Callable[[str], int] = get_drive_total_bytes,
 ) -> PipelineResult:
     """Run Format -> Copy -> Read-back Verify -> Safe Eject with pre-flight missing check."""
     if not usb_drives:
@@ -113,6 +120,39 @@ def run_copy_verify_eject_pipeline(
             )
         if not stage.staged_files:
             return PipelineResult(stage=stage, aborted_reason="Không tìm thấy file nào để chép vào USB.")
+
+        # Pre-flight FAT32 4 GiB single-file limit and per-USB capacity check before formatting
+        fat32_max_file = 4 * (1024 ** 3) - 1
+        total_staged_bytes = 0
+        oversized_files: List[str] = []
+        for root_dir, _, files in os.walk(work_stage_dir):
+            for fname in files:
+                try:
+                    fsize = os.path.getsize(os.path.join(root_dir, fname))
+                except OSError:
+                    fsize = 0
+                total_staged_bytes += fsize
+                if fsize > fat32_max_file:
+                    oversized_files.append(fname)
+        if oversized_files:
+            return PipelineResult(
+                stage=stage,
+                aborted_reason="Có file từ 4 GB trở lên vượt giới hạn định dạng FAT32: " + ", ".join(oversized_files),
+            )
+
+        required_bytes = total_staged_bytes + max(16 * 1024 * 1024, int(total_staged_bytes * 0.02))
+        small_drives: List[str] = []
+        for drv in safe_drives:
+            cap_b = capacity_fn(drv)
+            if cap_b > 0 and cap_b < required_bytes:
+                cap_mb = cap_b / (1024 * 1024)
+                req_mb = required_bytes / (1024 * 1024)
+                small_drives.append(f"{drv} ({cap_mb:.0f} MB < cần {req_mb:.0f} MB)")
+        if small_drives:
+            return PipelineResult(
+                stage=stage,
+                aborted_reason="Dung lượng USB không đủ để chứa bộ phần mềm trước khi format: " + ", ".join(small_drives),
+            )
 
         res = PipelineResult(stage=stage)
 

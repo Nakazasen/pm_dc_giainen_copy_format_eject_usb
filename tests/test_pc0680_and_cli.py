@@ -232,7 +232,80 @@ def test_gui_role_routing_offscreen(tmp_path, monkeypatch):
     assert w_tech.copy_view.usb_table.item(0, 0).checkState() == Qt.Checked
     assert w_tech.copy_view.get_selected_drives() == ["H:"]
 
+    # Retry must strictly respect table checkboxes (never format unchecked F:)
+    from PyQt5.QtGui import QCloseEvent
+    from PyQt5.QtWidgets import QMessageBox
+    from gui import main_window as mw_mod
+
+    w_tech.copy_view._last_source_root = str(tmp_path)
+    w_tech.copy_view._last_software_list = ["SC4N_S000.D01.004"]
+    w_tech.copy_view._last_failed_drives = ["F:"]
+    usb_seq.append([
+        USBDriveInfo("F:", "OLD_BAD", "FAT32", 1024, 512, "SER_BAD"),
+        USBDriveInfo("H:", "NEW_OK", "FAT32", 1024, 512, "SER_NEW"),
+    ])
+    w_tech.copy_view.refresh_usb_list()
+    w_tech.copy_view.usb_table.item(0, 0).setCheckState(Qt.Unchecked)
+    w_tech.copy_view.usb_table.item(1, 0).setCheckState(Qt.Checked)
+    captured_retry = {}
+
+    def fake_start(self_worker):
+        captured_retry["drives"] = self_worker.fn
+
+    class DummyWorker:
+        def __init__(self, fn):
+            self.fn = fn
+            self.step_changed = types.SimpleNamespace(connect=lambda *a, **k: None)
+            self.progress = types.SimpleNamespace(connect=lambda *a, **k: None)
+            self.finished_ok = types.SimpleNamespace(connect=lambda *a, **k: None)
+            self.failed = types.SimpleNamespace(connect=lambda *a, **k: None)
+
+        def start(self):
+            captured_retry["started"] = True
+
+    import types
+
+    captured_pipeline_args = {}
+    monkeypatch.setattr(
+        copy_view_mod,
+        "run_copy_verify_eject_pipeline",
+        lambda **kw: captured_pipeline_args.update(kw),
+    )
+    monkeypatch.setattr(copy_view_mod, "TaskWorker", DummyWorker)
+    w_tech.copy_view._start_pipeline(retry_only=True)
+    captured_pipeline_args.clear()
+    # Execute worker callable directly without spinning a real QThread
+    w_tech.copy_view._worker.fn()
+    assert captured_pipeline_args["usb_drives"] == ["H:"]
+    w_tech.copy_view._worker = None
+
+    # Busy closeEvent must ignore close and warn user
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a, **k: None)
+    monkeypatch.setattr(QMessageBox, "information", lambda *a, **k: None)
+    monkeypatch.setattr(w_tech, "is_usb_busy", lambda: True)
+    close_ev = QCloseEvent()
+    w_tech.closeEvent(close_ev)
+    assert close_ev.isAccepted() is False
+    monkeypatch.setattr(w_tech, "is_usb_busy", lambda: False)
+
     w_tech.close()
+
+    # Live roster sync upgrades an initially unregistered user into TECH immediately
+    w_unreg = MainWindow(roster_manager=roster, history_store=hist, windows_username_override="t990009", check_updates=False)
+    assert w_unreg.user.is_registered is False
+    assert w_unreg.copy_view is None
+    wb2 = openpyxl.load_workbook(xlsx)
+    ws2 = wb2["DS KDTVN"]
+    ws2.append([4, "VN990009", "D_New", "Dave", "KTCT Cơ 2", "Cơ 2.1", "", "PE", "Polaris", "1412000089", r"D\t990009", "t990009", "d@example.test", ""])
+    wb2.save(xlsx)
+    wb2.close()
+    w_unreg._sync_roster()
+    assert w_unreg.user.is_registered is True
+    assert w_unreg.user.role == "TECH"
+    assert w_unreg.copy_view is not None
+    assert w_unreg.unregistered_banner.isVisible() is False
+    assert mw_mod is not None
+    w_unreg.close()
 
     # Admin view: both views & switcher
     w_adm = MainWindow(roster_manager=roster, history_store=hist, windows_username_override="t990003", check_updates=False)

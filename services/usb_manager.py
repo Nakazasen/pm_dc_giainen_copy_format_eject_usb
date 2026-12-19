@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import codecs
 import ctypes
 import os
 import re
 import subprocess
+import sys
 import time
 from dataclasses import dataclass
 from typing import Callable, List, Optional
@@ -157,6 +159,31 @@ def get_usb_drives() -> List[str]:
     return [d.drive for d in list_usb_drives()]
 
 
+def _detect_oem_encoding() -> str:
+    if sys.platform == "win32":
+        try:
+            cp = int(ctypes.windll.kernel32.GetOEMCP())
+            if cp > 0:
+                name = f"cp{cp}"
+                codecs.lookup(name)
+                return name
+        except Exception:
+            pass
+    return "utf-8"
+
+
+def get_drive_total_bytes(drive_or_path: str) -> int:
+    """Return total volume capacity in bytes, or 0 if unavailable."""
+    drive = normalize_drive_letter(drive_or_path)
+    if not drive:
+        return 0
+    try:
+        total_b, _ = _read_drive_space(drive + "\\")
+        return int(total_b)
+    except Exception:
+        return 0
+
+
 def sanitize_fat32_label(label: str = "") -> str:
     """Sanitize volume label for FAT32 (ASCII uppercase, max 11 chars; empty preserves blank label)."""
     raw = str(label or "").strip()
@@ -176,9 +203,9 @@ def format_usb_drive(
     safe_label = sanitize_fat32_label(label)
     exec_fn = runner or subprocess.run
     if safe_label:
-        format_cmd = f"format {safe_drive} /FS:FAT32 /Q /V:{safe_label} /Y"
+        format_cmd = f"format {safe_drive} /FS:FAT32 /Q /X /V:{safe_label} /Y"
     else:
-        format_cmd = f"format {safe_drive} /FS:FAT32 /Q /Y"
+        format_cmd = f"format {safe_drive} /FS:FAT32 /Q /X /Y"
     cmd = ["cmd.exe", "/c", format_cmd]
     write_log(f"Formatting removable USB {safe_drive} (label={safe_label or '<blank>'})")
     try:
@@ -186,24 +213,46 @@ def format_usb_drive(
             cmd,
             capture_output=True,
             text=True,
+            encoding=_detect_oem_encoding(),
+            errors="replace",
+            stdin=subprocess.DEVNULL,
+            timeout=120,
             check=True,
             creationflags=CREATE_NO_WINDOW,
         )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(
+            f"Format ổ {safe_drive} quá 120 giây không phản hồi. Hãy kiểm tra hoặc đổi USB khác."
+        ) from exc
     except subprocess.CalledProcessError as exc:
-        combined = f"{exc.stdout or ''} {exc.stderr or ''}".lower()
-        is_too_big = "too big" in combined or "quá lớn" in combined
-        if not is_too_big:
-            try:
-                total_b, _ = _read_drive_space(safe_drive + "\\")
-                is_too_big = total_b > 32 * (1024 ** 3)
-            except Exception:
-                is_too_big = False
-        if is_too_big:
+        raw_out = "\n".join(
+            part.strip() for part in (exc.stdout or "", exc.stderr or "") if part and part.strip()
+        )
+        low = raw_out.lower()
+        if (
+            "too big" in low
+            or "quá lớn" in low
+            or "大きすぎ" in raw_out
+            or get_drive_total_bytes(safe_drive) > 32 * (1024 ** 3)
+        ):
             raise RuntimeError(
                 f"Ổ {safe_drive} lớn hơn 32 GB nên Windows không hỗ trợ format FAT32. "
                 "Hãy dùng USB từ 32 GB trở xuống."
             ) from exc
-        raise
+        if "write protected" in low or "write-protected" in low or "書き込み禁止" in raw_out:
+            raise RuntimeError(
+                f"Ổ {safe_drive} đang bị khóa chống ghi (Write Protected). Hãy mở khóa hoặc đổi USB khác."
+            ) from exc
+        if "in use" in low or "cannot lock" in low or "使用中" in raw_out:
+            raise RuntimeError(
+                f"Ổ {safe_drive} đang được mở bởi phần mềm khác nên không format được. "
+                f"Hãy đóng các cửa sổ đang mở ổ {safe_drive} rồi thử lại."
+            ) from exc
+        tail = " | ".join([ln.strip() for ln in raw_out.splitlines() if ln.strip()][-2:])
+        raise RuntimeError(
+            f"Không format được ổ {safe_drive} (mã lỗi {exc.returncode})"
+            + (f": {tail}" if tail else ". Hãy rút ra cắm lại hoặc đổi USB khác.")
+        ) from exc
 
 
 def is_usb_connected(usb_drive: str) -> bool:
@@ -246,6 +295,10 @@ def eject_usb_drive(
                 ["powershell", "-NoProfile", "-Command", ps_script],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
+                stdin=subprocess.DEVNULL,
+                timeout=15,
                 check=False,
                 creationflags=CREATE_NO_WINDOW,
             )

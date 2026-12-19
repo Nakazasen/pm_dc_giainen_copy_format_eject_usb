@@ -80,6 +80,7 @@ class MainWindow(QMainWindow):
     ) -> None:
         super().__init__()
         self.lang = "vi"
+        self._windows_username_override = windows_username_override
         self.roster_manager = roster_manager or RosterManager()
         self.roster_manager.ensure_loaded()
         self.user: UserProfile = self.roster_manager.resolve_current_user(windows_username_override)
@@ -88,6 +89,10 @@ class MainWindow(QMainWindow):
 
         self.copy_view: Optional[CopyUsbView] = None
         self.check_view: Optional[CheckUsbView] = None
+        self.unregistered_banner: Optional[QLabel] = None
+        self._mode_btn_layout: Optional[QHBoxLayout] = None
+        self.mode_copy_btn: Optional[QPushButton] = None
+        self.mode_check_btn: Optional[QPushButton] = None
         self._update_worker: Optional[TaskWorker] = None
         self._mail_worker: Optional[TaskWorker] = None
         self._pending_candidate: Optional[UpdateCandidate] = None
@@ -136,15 +141,8 @@ class MainWindow(QMainWindow):
 
         header.addStretch()
 
-        self.mode_copy_btn: Optional[QPushButton] = None
-        self.mode_check_btn: Optional[QPushButton] = None
-        if self.user.role == "ADMIN":
-            self.mode_copy_btn = QPushButton()
-            self.mode_check_btn = QPushButton()
-            self.mode_copy_btn.clicked.connect(lambda: self._switch_mode(0))
-            self.mode_check_btn.clicked.connect(lambda: self._switch_mode(1))
-            header.addWidget(self.mode_copy_btn)
-            header.addWidget(self.mode_check_btn)
+        self._mode_btn_layout = QHBoxLayout()
+        header.addLayout(self._mode_btn_layout)
 
         self.sync_roster_btn = QPushButton()
         self.sync_roster_btn.clicked.connect(self._sync_roster)
@@ -168,18 +166,44 @@ class MainWindow(QMainWindow):
         header.addWidget(self.lang_combo)
         outer.addLayout(header)
 
-        if not self.user.is_registered:
-            warn = QLabel(tr(self.lang, "unregistered_banner"))
-            warn.setStyleSheet(
-                "background:#FEF3C7; color:#92400E; border:1px solid #F59E0B; "
-                "border-radius:6px; padding:8px; font-weight:600;"
-            )
-            outer.addWidget(warn)
+        self.unregistered_banner = QLabel(tr(self.lang, "unregistered_banner"))
+        self.unregistered_banner.setStyleSheet(
+            "background:#FEF3C7; color:#92400E; border:1px solid #F59E0B; "
+            "border-radius:6px; padding:8px; font-weight:600;"
+        )
+        self.unregistered_banner.setVisible(not self.user.is_registered)
+        outer.addWidget(self.unregistered_banner)
 
         self.stack = QStackedWidget()
         outer.addWidget(self.stack, 1)
+        self._populate_role_views()
+
+    def _populate_role_views(self) -> None:
+        """Build or rebuild active role view(s) and ADMIN mode switcher buttons."""
+        while self.stack.count():
+            old_w = self.stack.widget(0)
+            self.stack.removeWidget(old_w)
+            old_w.deleteLater()
+        self.copy_view = None
+        self.check_view = None
+
+        if self._mode_btn_layout is not None:
+            while self._mode_btn_layout.count():
+                item = self._mode_btn_layout.takeAt(0)
+                w = item.widget()
+                if w is not None:
+                    w.deleteLater()
+        self.mode_copy_btn = None
+        self.mode_check_btn = None
 
         if self.user.role == "ADMIN":
+            if self._mode_btn_layout is not None:
+                self.mode_copy_btn = QPushButton()
+                self.mode_check_btn = QPushButton()
+                self.mode_copy_btn.clicked.connect(lambda: self._switch_mode(0))
+                self.mode_check_btn.clicked.connect(lambda: self._switch_mode(1))
+                self._mode_btn_layout.addWidget(self.mode_copy_btn)
+                self._mode_btn_layout.addWidget(self.mode_check_btn)
             self.copy_view = CopyUsbView(
                 user=self.user,
                 roster_manager=self.roster_manager,
@@ -243,6 +267,9 @@ class MainWindow(QMainWindow):
         self.help_btn.setToolTip(tr(self.lang, "tip_help"))
         self.check_update_btn.setToolTip(tr(self.lang, "tip_check_update"))
         self._refresh_update_button_text()
+        if self.unregistered_banner is not None:
+            self.unregistered_banner.setText(tr(self.lang, "unregistered_banner"))
+            self.unregistered_banner.setVisible(not self.user.is_registered)
         self.lang_label.setText(tr(self.lang, "lang_label"))
         if self.copy_view:
             self.copy_view.retranslate_ui(self.lang)
@@ -273,6 +300,18 @@ class MainWindow(QMainWindow):
     def _sync_roster(self) -> None:
         ok, msg = self.roster_manager.sync_from_excel()
         if ok:
+            old_role = self.user.role
+            self.user = self.roster_manager.resolve_current_user(self._windows_username_override)
+            if self.user.role != old_role and not self.is_usb_busy():
+                self._populate_role_views()
+            else:
+                if self.copy_view:
+                    self.copy_view.user = self.user
+                    self.copy_view.reload_machines()
+                if self.check_view:
+                    self.check_view.user = self.user
+                    self.check_view.reload_machines()
+            self.retranslate_ui()
             QMessageBox.information(self, tr(self.lang, "msg_info"), msg)
         else:
             QMessageBox.warning(self, tr(self.lang, "msg_warn"), msg)
@@ -372,6 +411,14 @@ class MainWindow(QMainWindow):
             self._open_update_dialog(candidate)
 
     def closeEvent(self, event) -> None:
+        if self.is_usb_busy():
+            QMessageBox.warning(
+                self,
+                tr(self.lang, "msg_warn"),
+                tr(self.lang, "close_usb_busy_warn"),
+            )
+            event.ignore()
+            return
         self._update_poll_timer.stop()
         super().closeEvent(event)
 

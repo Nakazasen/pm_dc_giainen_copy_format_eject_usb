@@ -199,3 +199,70 @@ def test_outlook_notifier_send_and_offline_queue(tmp_path):
     assert sent_items[0][0] == "office@example.test"
     assert sent_items[0][1] == "bob@example.test"
     assert "Virgo2" in sent_items[0][2]
+
+
+def test_pipeline_aborts_before_format_when_usb_capacity_too_small(tmp_path):
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    _make_zip(vault / "SC4N_S000.D01.004.zip", {"fw.bin": b"A" * (2 * 1024 * 1024)})
+    called_format = []
+
+    res = run_copy_verify_eject_pipeline(
+        source_root=str(vault),
+        software_list=["SC4N_S000.D01.004"],
+        usb_drives=["E:"],
+        validate_fn=lambda d: d,
+        capacity_fn=lambda d: 1 * 1024 * 1024,
+        format_fn=lambda d: called_format.append(d),
+    )
+    assert res.aborted_reason
+    assert "Dung lượng USB không đủ" in res.aborted_reason
+    assert called_format == []
+
+
+def test_outlook_notifier_initializes_com_in_secondary_thread(tmp_path, monkeypatch):
+    import sys
+    import threading
+    import types
+
+    events = []
+
+    class FakeMail:
+        To = ""
+        CC = ""
+        Subject = ""
+        HTMLBody = ""
+
+        def Send(self):
+            events.append("send")
+
+    class FakeOutlook:
+        def CreateItem(self, kind):
+            return FakeMail()
+
+    fake_pythoncom = types.SimpleNamespace(
+        CoInitialize=lambda: events.append("co_init"),
+        CoUninitialize=lambda: events.append("co_uninit"),
+    )
+    fake_win32_client = types.SimpleNamespace(Dispatch=lambda prog_id: FakeOutlook())
+    fake_win32com = types.SimpleNamespace(client=fake_win32_client)
+
+    monkeypatch.setitem(sys.modules, "pythoncom", fake_pythoncom)
+    monkeypatch.setitem(sys.modules, "win32com", fake_win32com)
+    monkeypatch.setitem(sys.modules, "win32com.client", fake_win32_client)
+
+    notifier = OutlookNotifier(queue_file=str(tmp_path / "q.json"))
+    outcome = {}
+
+    def _run():
+        outcome["res"] = notifier.send_email(
+            to_emails=["office@example.test"],
+            subject="Test",
+            html_body="<p>hi</p>",
+        )
+
+    t = threading.Thread(target=_run)
+    t.start()
+    t.join(timeout=5)
+    assert outcome["res"][0] is True
+    assert events == ["co_init", "send", "co_uninit"]

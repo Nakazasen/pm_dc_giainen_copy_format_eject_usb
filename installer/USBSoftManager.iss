@@ -3,7 +3,7 @@
 
 #define AppName "USB Software Manager"
 #ifndef AppVersion
-  #define AppVersion "7.0.7"
+  #define AppVersion "7.0.8"
 #endif
 #define AppPublisher "PE Engineering Team"
 #define LauncherExe "USBSoftManager_Launcher.exe"

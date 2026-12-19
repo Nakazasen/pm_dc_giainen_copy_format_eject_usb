@@ -517,6 +517,7 @@ class AppUpdateManager:
             env["LOCALAPPDATA"] = isolated_dir
             env["APPDATA"] = isolated_dir
             env["PYTHONPATH"] = str(app_dir)
+            env["PYTHONIOENCODING"] = "utf-8"
             cmd = (
                 [str(entry_file), "--health-check"]
                 if entry_file.suffix.lower() == ".exe"
@@ -525,9 +526,12 @@ class AppUpdateManager:
             run_kwargs: Dict[str, Any] = {
                 "cwd": str(app_dir),
                 "env": env,
+                "stdin": subprocess.DEVNULL,
                 "stdout": subprocess.PIPE,
                 "stderr": subprocess.PIPE,
                 "text": True,
+                "encoding": "utf-8",
+                "errors": "replace",
                 "timeout": 60,
             }
             if sys.platform == "win32":

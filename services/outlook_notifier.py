@@ -109,7 +109,18 @@ class OutlookNotifier:
         if not clean_to:
             clean_to, clean_cc = clean_cc, []
 
+        com_mod = None
+        com_initialized = False
         try:
+            if self._com_dispatch is None:
+                try:
+                    import pythoncom
+
+                    pythoncom.CoInitialize()
+                    com_mod = pythoncom
+                    com_initialized = True
+                except Exception:
+                    pass
             outlook = self._get_outlook()
             mail = outlook.CreateItem(0)
             mail.To = "; ".join(clean_to)
@@ -132,6 +143,12 @@ class OutlookNotifier:
                 })
                 return False, f"Outlook chưa mở hoặc lỗi gửi ({exc}). Đã lưu vào hàng đợi gửi bù."
             return False, str(exc)
+        finally:
+            if com_initialized and com_mod is not None:
+                try:
+                    com_mod.CoUninitialize()
+                except Exception:
+                    pass
 
     def flush_pending_mails(self) -> tuple[int, int]:
         """Retry sending queued offline emails. Returns (sent_count, remaining_count)."""

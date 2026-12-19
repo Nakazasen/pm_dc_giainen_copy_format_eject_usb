@@ -14,6 +14,8 @@ a = Analysis(
     ],
     hiddenimports=[
         'win32com.client',
+        'pythoncom',
+        'pywintypes',
         'openpyxl',
         'services.update_security',
         'services.update_delivery',

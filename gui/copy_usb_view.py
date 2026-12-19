@@ -42,7 +42,7 @@ from services.pipeline_service import (
     run_copy_verify_eject_pipeline,
     run_independent_usb_check,
 )
-from services.usb_manager import USBDriveInfo, is_usb_connected, list_usb_drives
+from services.usb_manager import USBDriveInfo, list_usb_drives
 
 
 class CopyUsbView(QWidget):
@@ -454,8 +454,7 @@ class CopyUsbView(QWidget):
         if retry_only:
             source = self._last_source_root
             codes = list(self._last_software_list)
-            mounted_failed = [d for d in self._last_failed_drives if is_usb_connected(d)]
-            drives = mounted_failed if mounted_failed else self.get_selected_drives()
+            drives = self.get_selected_drives()
             machine_name = self.machine_combo.currentText().strip() or os.path.basename(source)
         else:
             source, codes, machine_name = self._resolve_source_and_list()

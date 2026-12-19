@@ -1,4 +1,4 @@
-# Phần mềm Copy & Kiểm tra Soft USB (v7.0.7)
+# Phần mềm Copy & Kiểm tra Soft USB (v7.0.8)
 
 Ứng dụng Desktop gọn nhẹ (PyQt5) hợp nhất `CopySoftUSB v6.5` và `CompareSoft v1.5`, tự động mở đúng màn hình theo vai trò từ danh sách nhân sự chung `DS KDTVN`, đồng thời tách riêng công cụ tải phần mềm từ Box về chạy trên máy chủ `PC0680`.
 
