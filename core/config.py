@@ -7,11 +7,29 @@ import os
 import re
 import sys
 import tempfile
+from pathlib import Path
 from typing import Any, List, Tuple
 
+APP_ID = "USBSoftManager"
 APP_NAME = "Phần mềm Copy & Kiểm tra Soft USB"
 APP_VERSION = "7.0.0"
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def resolve_install_root() -> Path:
+    """Resolve stable install root across source runs and versioned apps/<ver>/ layouts."""
+    env_root = os.environ.get("USB_SOFT_INSTALL_ROOT", "").strip()
+    if env_root:
+        return Path(env_root).resolve()
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        if exe_dir.parent.name.lower() == "apps":
+            return exe_dir.parent.parent
+        return exe_dir
+    return Path(PROJECT_ROOT).resolve()
+
+
+INSTALL_ROOT: str = str(resolve_install_root())
 
 APPDATA_DIR = os.path.join(
     os.getenv("APPDATA") or tempfile.gettempdir(),
@@ -26,17 +44,24 @@ MACHINE_CACHE_FILE = os.path.join(CACHE_DIR, "machine_catalog_cache.json")
 
 
 def _load_local_config() -> dict[str, Any]:
-    """Merge optional local config from bundle, exe dir, project root, and AppData."""
+    """Merge optional local config from bundle, app dir, install root, project root, and AppData."""
     candidates: List[str] = []
     if hasattr(sys, "_MEIPASS"):
         candidates.append(os.path.join(getattr(sys, "_MEIPASS"), "config.local.json"))
     if getattr(sys, "frozen", False):
         candidates.append(os.path.join(os.path.dirname(sys.executable), "config.local.json"))
-    candidates.append(os.path.join(PROJECT_ROOT, "config.local.json"))
+        candidates.append(os.path.join(str(resolve_install_root()), "config.local.json"))
+    else:
+        candidates.append(os.path.join(PROJECT_ROOT, "config.local.json"))
     candidates.append(os.path.join(APPDATA_DIR, "app_config.json"))
 
+    seen: set[str] = set()
     merged: dict[str, Any] = {}
     for path in candidates:
+        norm = os.path.normcase(os.path.abspath(path))
+        if norm in seen:
+            continue
+        seen.add(norm)
         if os.path.isfile(path):
             try:
                 with open(path, "r", encoding="utf-8") as f:
@@ -85,14 +110,31 @@ def compare_versions(ver1: str, ver2: str) -> bool:
 
 
 def get_current_version() -> str:
-    """Return version extracted from frozen exe name or APP_VERSION in source mode."""
+    """Return version from release.json, frozen exe name, or APP_VERSION fallback."""
+    candidates: List[Path] = []
+    if getattr(sys, "frozen", False):
+        candidates.append(Path(sys.executable).resolve().parent / "release.json")
+        if hasattr(sys, "_MEIPASS"):
+            candidates.append(Path(getattr(sys, "_MEIPASS")) / "release.json")
+    else:
+        candidates.append(Path(PROJECT_ROOT) / "release.json")
+
+    for rel_file in candidates:
+        if rel_file.is_file():
+            try:
+                data = json.loads(rel_file.read_text(encoding="utf-8"))
+                ver = str(data.get("version") or "").strip() if isinstance(data, dict) else ""
+                if ver:
+                    return ver
+            except Exception:
+                continue
+
     try:
-        if not getattr(sys, "frozen", False):
-            return APP_VERSION
-        filename = os.path.basename(sys.executable)
-        match = re.search(r"ver(\d+(?:\.\d+)*)", filename, re.IGNORECASE)
-        if match:
-            return match.group(1)
+        if getattr(sys, "frozen", False):
+            filename = os.path.basename(sys.executable)
+            match = re.search(r"ver(\d+(?:\.\d+)*)", filename, re.IGNORECASE)
+            if match:
+                return match.group(1)
     except Exception:
         pass
     return APP_VERSION
@@ -105,6 +147,9 @@ def reload_config() -> dict[str, Any]:
     """Reload local configuration (useful in tests or after settings update)."""
     global _LOCAL_CFG, ROSTER_EXCEL_PATHS, MACHINE_DICT_EXCEL_PATH, WARNING_SOFT_ROOT
     global SHARED_APP_DATA_DIR, UPDATE_FOLDERS, BOX_SSO_URL, BOX_MAIN_URL
+    global INSTALL_ROOT, CURRENT_VERSION
+    INSTALL_ROOT = str(resolve_install_root())
+    CURRENT_VERSION = get_current_version()
     _LOCAL_CFG = _load_local_config()
     ROSTER_EXCEL_PATHS = [
         str(p) for p in (_LOCAL_CFG.get("roster_excel_paths") or []) if str(p).strip()

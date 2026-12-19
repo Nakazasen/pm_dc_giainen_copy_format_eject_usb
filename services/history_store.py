@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime
 from typing import List, Optional
@@ -77,7 +78,7 @@ class HistoryStore:
     @staticmethod
     def _ensure_db(db_path: str) -> None:
         os.makedirs(os.path.dirname(db_path), exist_ok=True)
-        with sqlite3.connect(db_path, timeout=5.0) as conn:
+        with closing(sqlite3.connect(db_path, timeout=5.0)) as conn:
             conn.execute("PRAGMA journal_mode=WAL;")
             conn.execute(_SCHEMA_SQL)
             conn.commit()
@@ -104,14 +105,14 @@ class HistoryStore:
             "software_list, usb_drives, result, reason, details) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
         )
-        with sqlite3.connect(self.local_db_path, timeout=5.0) as conn:
+        with closing(sqlite3.connect(self.local_db_path, timeout=5.0)) as conn:
             conn.execute(insert_sql, params)
             conn.commit()
 
         shared_db = self._get_shared_db_path()
         if shared_db and os.path.abspath(shared_db) != os.path.abspath(self.local_db_path):
             try:
-                with sqlite3.connect(shared_db, timeout=5.0) as conn:
+                with closing(sqlite3.connect(shared_db, timeout=5.0)) as conn:
                     conn.execute(insert_sql, params)
                     conn.commit()
                 return shared_db
@@ -125,7 +126,7 @@ class HistoryStore:
         shared_db = self._get_shared_db_path()
         if shared_db and os.path.isfile(shared_db):
             target_db = shared_db
-        with sqlite3.connect(target_db, timeout=5.0) as conn:
+        with closing(sqlite3.connect(target_db, timeout=5.0)) as conn:
             rows = conn.execute(
                 "SELECT id, timestamp, action_type, employee_code, full_name, section, "
                 "machine_name, software_list, usb_drives, result, reason, details "

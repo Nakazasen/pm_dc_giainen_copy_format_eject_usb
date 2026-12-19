@@ -61,8 +61,21 @@ pytest tests/ -q
 python main.py
 ```
 
-Đóng gói bản máy cá nhân:
+Đóng gói bản cài đặt, trình khởi chạy và gói cập nhật vi phân (Delta Update `.mpdelta` / `.mpupdate`):
 
 ```powershell
-pyinstaller USBSoftManager.spec
+python scripts/package_app.py --version 7.0.0 --build-update
+```
+
+Lệnh trên tạo:
+- `USBSoftManager_Launcher.exe` (trình khởi chạy gọn nhẹ, kiểm tra mã băm SHA-256 và áp dụng bản vá khi mở máy)
+- `apps/<version>/` kèm `manifest.json` và `current.json`
+- `release_update/USBSoftManager-<version>.mpupdate`, các bản vá `.mpdelta` so với bản cũ trong `apps/`, và `release_update/latest.json`
+- `release_artifacts/USBSoftManager_Setup_<version>.exe` (bộ cài Inno Setup 6)
+
+Kiểm tra trước và phát hành lên thư mục mạng nội bộ (đọc `shared_app_data_dir` từ `config.local.json` hoặc truyền `--nas-root`):
+
+```powershell
+python scripts/publish_release_to_nas.py --version 7.0.0 --dry-run
+python scripts/publish_release_to_nas.py --version 7.0.0
 ```

@@ -1,0 +1,10 @@
+{
+  "name": "USBSoftManager",
+  "version": "7.0.0",
+  "channel": "stable",
+  "policy": "HASH_ONLY_LAN",
+  "database_schema": 1,
+  "min_app_version": "7.0.0",
+  "min_launcher_version": "1.0.0",
+  "notes": "Phiên bản 7.0.0: hợp nhất công cụ Copy Soft USB và Kiểm tra USB theo vai trò (Kỹ thuật và Quản lý KTCT), tự động chạy 4 bước Format, Copy, Kiểm tra đọc ngược SHA-256 và Ngắt USB an toàn, bổ sung cập nhật vi phân (Delta Update) qua mạng nội bộ với trình khởi chạy gọn nhẹ và kiểm tra tính toàn vẹn SHA-256."
+}

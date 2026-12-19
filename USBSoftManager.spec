@@ -1,12 +1,23 @@
 # -*- mode: python ; coding: utf-8 -*-
-# Lean PyQt5 desktop build (no Tkinter, no Selenium, upx=False for corporate EDR hygiene)
+# Lean PyQt5 desktop build (onedir, noarchive=True for small .mpdelta patches, upx=False for EDR)
 
 a = Analysis(
     ['main.py'],
     pathex=[],
     binaries=[],
-    datas=[('icon/pmusb.ico', '.'), ('icon/compare_soft.ico', '.')],
-    hiddenimports=['win32com.client', 'openpyxl'],
+    datas=[
+        ('icon/pmusb.ico', '.'),
+        ('icon/compare_soft.ico', '.'),
+        ('release.json', '.'),
+        ('update_sources.default.json', '.'),
+    ],
+    hiddenimports=[
+        'win32com.client',
+        'openpyxl',
+        'services.update_security',
+        'services.update_delivery',
+        'services.app_updates',
+    ],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -21,7 +32,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='USBSoftManager_ver7.0.0',
+    name='USBSoftManager_App',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -41,5 +52,5 @@ coll = COLLECT(
     strip=False,
     upx=False,
     upx_exclude=[],
-    name='USBSoftManager_ver7.0.0',
+    name='USBSoftManager_App',
 )

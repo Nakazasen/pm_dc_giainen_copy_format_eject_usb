@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "startup_check": true,
+  "auto_download": true,
+  "sources": [
+    {
+      "id": "local_release_update",
+      "type": "folder",
+      "location": "./release_update",
+      "enabled": false
+    }
+  ]
+}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ctypes
 import sys
+from pathlib import Path
 from typing import Optional
 
 from PyQt5.QtCore import QTimer
@@ -21,7 +22,7 @@ from PyQt5.QtWidgets import (
 )
 
 from core.auth_roster import RosterManager, UserProfile
-from core.config import CURRENT_VERSION
+from core.config import CURRENT_VERSION, resolve_install_root
 from core.i18n import LANG_CODES, LANG_LABELS, tr
 from core.logger import get_resource_path
 from core.worker import TaskWorker
@@ -29,9 +30,12 @@ from gui.check_usb_view import CheckUsbView
 from gui.copy_usb_view import CopyUsbView
 from gui.dialogs import HistoryDialog
 from gui.theme import BASE_STYLESHEET
+from gui.update_dialog import UpdateDialog
+from services.app_updates import AppUpdateManager
 from services.history_store import HistoryStore
 from services.outlook_notifier import OutlookNotifier
-from services.updater import apply_update_frozen, find_newer_release
+from services.update_delivery import UpdateCandidate, UpdateDeliveryService
+from services.updater import check_for_app_update
 
 WM_DEVICECHANGE = 0x0219
 DBT_DEVICEARRIVAL = 0x8000
@@ -62,12 +66,19 @@ class MainWindow(QMainWindow):
         self.check_view: Optional[CheckUsbView] = None
         self._update_worker: Optional[TaskWorker] = None
         self._mail_worker: Optional[TaskWorker] = None
+        self._pending_candidate: Optional[UpdateCandidate] = None
+        self._prompted_update_version: Optional[str] = None
+        self._manual_update_check = False
 
         # Debounce Windows USB hot-plug notifications so hub bursts refresh cleanly once
         self._hotplug_timer = QTimer(self)
         self._hotplug_timer.setSingleShot(True)
         self._hotplug_timer.setInterval(400)
         self._hotplug_timer.timeout.connect(self._refresh_active_usb_lists)
+
+        self._update_poll_timer = QTimer(self)
+        self._update_poll_timer.setInterval(30 * 60 * 1000)
+        self._update_poll_timer.timeout.connect(lambda: self._check_updates_async(manual=False))
 
         self.setStyleSheet(BASE_STYLESHEET)
         self.resize(1240, 780)
@@ -79,8 +90,9 @@ class MainWindow(QMainWindow):
         self.retranslate_ui()
 
         if check_updates:
-            QTimer.singleShot(1200, self._check_updates_async)
+            QTimer.singleShot(1200, lambda: self._check_updates_async(manual=False))
             QTimer.singleShot(2500, self._flush_pending_mails_async)
+            self._update_poll_timer.start()
 
     def _build_ui(self) -> None:
         central = QWidget()
@@ -112,8 +124,11 @@ class MainWindow(QMainWindow):
         self.sync_roster_btn.clicked.connect(self._sync_roster)
         self.history_btn = QPushButton()
         self.history_btn.clicked.connect(lambda: HistoryDialog(self.history_store, self, self.lang).exec_())
+        self.check_update_btn = QPushButton()
+        self.check_update_btn.clicked.connect(self._on_check_update_clicked)
         header.addWidget(self.sync_roster_btn)
         header.addWidget(self.history_btn)
+        header.addWidget(self.check_update_btn)
 
         self.lang_label = QLabel()
         self.lang_combo = QComboBox()
@@ -192,6 +207,7 @@ class MainWindow(QMainWindow):
             self.mode_check_btn.setText(tr(self.lang, "mode_check"))
         self.sync_roster_btn.setText(tr(self.lang, "btn_sync_roster"))
         self.history_btn.setText(tr(self.lang, "btn_history"))
+        self._refresh_update_button_text()
         self.lang_label.setText(tr(self.lang, "lang_label"))
         if self.copy_view:
             self.copy_view.retranslate_ui(self.lang)
@@ -222,28 +238,80 @@ class MainWindow(QMainWindow):
                 pass
         return super().nativeEvent(eventType, message)
 
-    def _check_updates_async(self) -> None:
-        self._update_worker = TaskWorker(find_newer_release)
+    def is_usb_busy(self) -> bool:
+        """Return True while any USB Format/Copy/Verify/Eject worker thread is running."""
+        for view in (self.copy_view, self.check_view):
+            worker = getattr(view, "_worker", None) if view is not None else None
+            if worker is not None and worker.isRunning():
+                return True
+        return False
+
+    def _refresh_update_button_text(self) -> None:
+        if self._pending_candidate is not None:
+            self.check_update_btn.setText(
+                tr(self.lang, "btn_update_ready").format(version=self._pending_candidate.version)
+            )
+            self.check_update_btn.setStyleSheet(
+                "background-color: #16A34A; color: #FFFFFF; font-weight: bold; "
+                "padding: 5px 10px; border-radius: 5px;"
+            )
+        else:
+            self.check_update_btn.setText(tr(self.lang, "btn_check_update"))
+            self.check_update_btn.setStyleSheet("")
+
+    def _on_check_update_clicked(self) -> None:
+        if self._pending_candidate is not None:
+            self._open_update_dialog(self._pending_candidate)
+            return
+        self._check_updates_async(manual=True)
+
+    def _open_update_dialog(self, candidate: UpdateCandidate) -> None:
+        install_root = resolve_install_root()
+        delivery = UpdateDeliveryService(install_root, current_version=CURRENT_VERSION)
+        manager = AppUpdateManager(install_root)
+        dlg = UpdateDialog(
+            parent=self,
+            candidate=candidate,
+            current_version=CURRENT_VERSION,
+            delivery_service=delivery,
+            update_manager=manager,
+            lang=self.lang,
+        )
+        dlg.exec_()
+
+    def _check_updates_async(self, manual: bool = False) -> None:
+        if self._update_worker is not None and self._update_worker.isRunning():
+            return
+        self._manual_update_check = manual
+        self._update_worker = TaskWorker(check_for_app_update)
         self._update_worker.finished_ok.connect(self._on_update_found)
         self._update_worker.start()
 
-    def _on_update_found(self, result) -> None:
-        if not result:
+    def _on_update_found(self, candidate: Optional[UpdateCandidate]) -> None:
+        manual = self._manual_update_check
+        self._manual_update_check = False
+        if not candidate:
+            self._pending_candidate = None
+            self._refresh_update_button_text()
+            if manual:
+                QMessageBox.information(
+                    self,
+                    tr(self.lang, "update_title"),
+                    tr(self.lang, "update_up_to_date").format(version=CURRENT_VERSION),
+                )
             return
-        new_ver, new_path = result
-        ans = QMessageBox.question(
-            self,
-            "Cập nhật phần mềm",
-            f"Đã có phiên bản mới {new_ver} (đang dùng {CURRENT_VERSION}).\nBạn có muốn cập nhật ngay không?",
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No,
-        )
-        if ans == QMessageBox.Yes:
-            try:
-                apply_update_frozen(new_path)
-                self.close()
-            except Exception as exc:
-                QMessageBox.warning(self, tr(self.lang, "msg_warn"), str(exc))
+
+        self._pending_candidate = candidate
+        self._refresh_update_button_text()
+        if manual or (
+            self._prompted_update_version != candidate.version and not self.is_usb_busy()
+        ):
+            self._prompted_update_version = candidate.version
+            self._open_update_dialog(candidate)
+
+    def closeEvent(self, event) -> None:
+        self._update_poll_timer.stop()
+        super().closeEvent(event)
 
     def _flush_pending_mails_async(self) -> None:
         self._mail_worker = TaskWorker(self.outlook_notifier.flush_pending_mails)

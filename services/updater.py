@@ -1,82 +1,71 @@
-"""Background LAN SMB update checker using numeric tuple version comparison."""
+"""High-level updater helpers wrapping UpdateDeliveryService and AppUpdateManager."""
 
 from __future__ import annotations
 
-import glob
+import logging
 import os
-import re
-import shutil
-import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
-from typing import List, Optional, Tuple
+from pathlib import Path
+from typing import List, Optional
 
-from core.config import CURRENT_VERSION, UPDATE_FILE_PATTERN, UPDATE_FOLDERS, compare_versions
-from core.logger import write_log
+from core import config as app_config
+from services.app_updates import APP_EXE_NAME, LAUNCHER_EXE_NAME, AppUpdateManager
+from services.update_delivery import UpdateCandidate, UpdateDeliveryService
 
-CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
-
-
-def _probe_folder(folder: str, pattern: str) -> List[Tuple[str, str]]:
-    found: List[Tuple[str, str]] = []
-    if not os.path.isdir(folder):
-        return found
-    for f_path in glob.glob(os.path.join(folder, pattern)):
-        name = os.path.basename(f_path)
-        m = re.search(r"ver(\d+(?:\.\d+)*)", name, re.IGNORECASE)
-        if m:
-            found.append((m.group(1), f_path))
-    return found
+logger = logging.getLogger("updater")
 
 
-def find_newer_release(
-    folders: Optional[List[str]] = None,
-    pattern: str = UPDATE_FILE_PATTERN,
-    current_version: str = CURRENT_VERSION,
-    timeout_sec: float = 4.0,
-) -> Optional[Tuple[str, str]]:
-    """Return (newest_version, file_path) if a newer SMB release exists, else None."""
-    targets = folders if folders is not None else UPDATE_FOLDERS
-    if not targets:
+def check_for_app_update(
+    install_root: Optional[Path] = None,
+    current_version: Optional[str] = None,
+    auto_precache_delta: bool = True,
+) -> Optional[UpdateCandidate]:
+    """Query configured update sources and optionally pre-cache tiny .mpdelta patches."""
+    root = Path(install_root or app_config.resolve_install_root()).resolve()
+    version = str(current_version or app_config.CURRENT_VERSION).strip()
+    delivery = UpdateDeliveryService(root, current_version=version)
+    candidate = delivery.check_for_updates()
+    if candidate is None:
         return None
-    best_ver: Optional[str] = None
-    best_path: Optional[str] = None
-    for folder in targets:
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            fut = pool.submit(_probe_folder, folder, pattern)
-            try:
-                candidates = fut.result(timeout=max(3.5, timeout_sec))
-            except FuturesTimeout:
-                write_log(f"Update check timed out on {folder}")
-                continue
-            except Exception as exc:
-                write_log(f"Update check failed on {folder}: {exc}", error=True)
-                continue
-        for ver_str, f_path in candidates:
-            if best_ver is None or compare_versions(ver_str, best_ver):
-                best_ver = ver_str
-                best_path = f_path
-    if best_ver and best_path and compare_versions(best_ver, current_version):
-        return best_ver, best_path
+
+    if (
+        auto_precache_delta
+        and candidate.is_delta
+        and not os.environ.get("PYTEST_CURRENT_TEST")
+        and "pytest" not in sys.modules
+    ):
+        try:
+            cfg = delivery.load_sources_configuration()
+            if cfg.get("auto_download", True):
+                cached = delivery.download_package(candidate)
+                delivery.write_pending_update_marker(candidate, cached)
+        except Exception as exc:
+            logger.debug("Background delta pre-cache skipped: %s", exc)
+    return candidate
+
+
+def resolve_relaunch_command(install_root: Path, wait_pid: int) -> Optional[List[str]]:
+    """Build deterministic relaunch command using --wait-for-pid (never PowerShell/VBS)."""
+    root = Path(install_root).resolve()
+    wait_args = ["--wait-for-pid", str(int(wait_pid))]
+
+    launcher_exe = root / LAUNCHER_EXE_NAME
+    if launcher_exe.is_file():
+        return [str(launcher_exe)] + wait_args
+
+    launcher_py = root / "USBSoftManager_Launcher.py"
+    if launcher_py.is_file() and not getattr(sys, "frozen", False):
+        return [sys.executable, str(launcher_py)] + wait_args
+
+    mgr = AppUpdateManager(root)
+    state = mgr.get_current_state()
+    entry_rel = str(state.get("entrypoint") or "").strip()
+    if entry_rel:
+        entry_path = (root / entry_rel).resolve()
+        if entry_path.is_file() and entry_path.suffix.lower() == ".exe":
+            return [str(entry_path)] + wait_args
+
+    fallback_exe = root / "apps" / mgr.get_active_version() / APP_EXE_NAME
+    if fallback_exe.is_file():
+        return [str(fallback_exe)] + wait_args
     return None
-
-
-def apply_update_frozen(new_file_path: str) -> None:
-    """Replace the running frozen executable using a safe temporary batch handoff."""
-    if not getattr(sys, "frozen", False):
-        raise RuntimeError("Cập nhật tự động chỉ hoạt động trên file .exe đã đóng gói.")
-    current_exe = sys.executable
-    install_dir = os.path.dirname(current_exe)
-    target_exe = os.path.join(install_dir, os.path.basename(new_file_path))
-    temp_exe = os.path.join(install_dir, "Update_Temp.exe")
-    shutil.copy2(new_file_path, temp_exe)
-    bat_path = os.path.join(install_dir, "update_script.bat")
-    with open(bat_path, "w", encoding="utf-8") as f:
-        f.write("@echo off\n")
-        f.write("chcp 65001 > nul\n")
-        f.write("timeout /t 2 /nobreak > NUL\n")
-        f.write(f'del "{current_exe}"\n')
-        f.write(f'move "{temp_exe}" "{target_exe}"\n')
-        f.write(f'start "" "{target_exe}"\n')
-        f.write('(goto) 2>nul & del "%~f0"\n')
-    subprocess.Popen(["cmd.exe", "/c", bat_path], creationflags=CREATE_NO_WINDOW)

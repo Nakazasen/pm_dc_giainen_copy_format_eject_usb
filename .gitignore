@@ -12,10 +12,26 @@ htmlcov/
 # Build artifacts & update staging
 build/
 dist/
+apps/
+release_update/
+release_artifacts/
+backups/
 .staging/
 .updates/
+current.json
+previous.json
+update_sources.json
 *.egg-info/
 *.egg
+
+# Databases & transient update swap files
+*.db
+*.sqlite
+*.sqlite3
+*.part
+*.old
+*.old.*
+*.new
 
 # Binaries, installers & archives (GitHub code-only guardrail)
 *.exe
